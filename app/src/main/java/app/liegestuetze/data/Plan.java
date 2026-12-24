@@ -71,10 +71,12 @@ public final class Plan {
      * Liegestütze: Niveau 1-3 (Sätze ~5-15 Wdh.) 3-1-1-0 = 5 s/Wdh. für saubere Technik,
      * Niveau 4-6 (~10-25 Wdh.) 2-0-1-0 = 3 s/Wdh., Niveau 7-8 (~20-50 Wdh.) 1-0-1-0 = 2 s/Wdh. (Ausdauer).
      * Klimmzüge: 2 s ablassen, 0 s unten, 1 s hoch, 1 s oben halten (Kinn über der Stange).
+     * Sit-ups: 1 s hoch, 2 s abrollen.
      * Eigene Pegel (level 0): 2-0-1-0.
      */
     public static int[] defaultTempo(String exercise, int level) {
         if (Exercise.PULLUP.equals(exercise)) return new int[]{2, 0, 1, 1};
+        if (Exercise.SITUP.equals(exercise)) return new int[]{2, 0, 1, 0};
         if (level >= 1 && level <= 3) return new int[]{3, 1, 1, 0};
         if (level >= 7) return new int[]{1, 0, 1, 0};
         return new int[]{2, 0, 1, 0};

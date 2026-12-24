@@ -23,7 +23,7 @@ import app.liegestuetze.data.Settings;
 
 /**
  * Logbuch: Monat als Kalender-Heatmap (Tag antippen = Details) und Balken nach Sets,
- * oder Jahr mit Balken pro Monat. Wiederholungen oder Kalorien, Liegestütze oder Klimmzüge.
+ * oder Jahr mit Balken pro Monat. Wiederholungen oder Kalorien, je Übung.
  */
 public class StatsActivity extends Activity implements SessionRepository.Listener {
 
@@ -36,7 +36,8 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
     private int year, month1;
     private boolean calories, yearView;
     private String exercise;
-    private TextView periodLabel, tabMonth, tabYear, tabReps, tabCalories, tabPush, tabPull;
+    private TextView periodLabel, tabMonth, tabYear, tabReps, tabCalories;
+    private TextView[] exTabs;
     private TextView sumValue, sumLabel, daysValue, daysLabel, timeValue, info, chartTitle, bestLabel, bestValue;
     private LinearLayout legend, heatCard, bestCard;
     private HeatmapView heatmap;
@@ -64,15 +65,20 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
         page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         // Übung und Ansicht
-        LinearLayout r1 = Ui.horizontal(this);
         LinearLayout exG = Ui.pillGroup(this);
-        tabPush = pill(exG, "Push", new View.OnClickListener() {
-            @Override public void onClick(View v) { exercise = Exercise.PUSHUP; refresh(); }
-        });
-        tabPull = pill(exG, "Pull", new View.OnClickListener() {
-            @Override public void onClick(View v) { exercise = Exercise.PULLUP; refresh(); }
-        });
-        r1.addView(exG);
+        String[] all = Exercise.all();
+        exTabs = new TextView[all.length];
+        for (int i = 0; i < all.length; i++) {
+            final String ex = all[i];
+            exTabs[i] = Ui.pill(this, Exercise.shortName(ex));
+            exTabs[i].setContentDescription(Exercise.name(ex));
+            exTabs[i].setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { exercise = ex; refresh(); }
+            });
+            exG.addView(exTabs[i], new LinearLayout.LayoutParams(0, Ui.dp(this, 38), 1));
+        }
+        root.addView(exG);
+        LinearLayout r1 = Ui.horizontal(this);
         r1.addView(new View(this), Ui.weight(1));
         LinearLayout viewG = Ui.pillGroup(this);
         tabMonth = pill(viewG, L.t("Monat", "Month"), new View.OnClickListener() {
@@ -82,7 +88,7 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
             @Override public void onClick(View v) { yearView = true; refresh(); }
         });
         r1.addView(viewG);
-        root.addView(r1);
+        root.addView(r1, Ui.fillWidth(this, 0, 10));
 
         // Zeitraum
         LinearLayout bar = Ui.horizontal(this);
@@ -189,8 +195,8 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
 
     private void refresh() {
         List<Session> sessions = Exercise.filter(SessionRepository.get(this).getSessions(), exercise);
-        Ui.stylePill(this, tabPush, Exercise.PUSHUP.equals(exercise));
-        Ui.stylePill(this, tabPull, Exercise.PULLUP.equals(exercise));
+        String[] all = Exercise.all();
+        for (int i = 0; i < all.length; i++) Ui.stylePill(this, exTabs[i], all[i].equals(exercise));
         Ui.stylePill(this, tabMonth, !yearView);
         Ui.stylePill(this, tabYear, yearView);
         Ui.stylePill(this, tabReps, !calories);
@@ -206,7 +212,7 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
             lastValues = Stats.monthStacked(sessions, year, month1, factor());
             chart.setValues(lastValues, null, 5);
             chartTitle.setText(L.t("Pro Tag, nach Sets", "Per day, by set"));
-            heatmap.setMonth(year, month1, Stats.monthValues(sessions, year, month1, calories));
+            heatmap.setMonth(year, month1, Stats.monthValues(sessions, year, month1, factor()));
         }
         heatCard.setVisibility(yearView ? View.GONE : View.VISIBLE);
 

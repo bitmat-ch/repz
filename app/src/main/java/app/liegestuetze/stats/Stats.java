@@ -13,12 +13,6 @@ import app.liegestuetze.data.Session;
  */
 public final class Stats {
 
-    /**
-     * ANNAHME: ca. 0,4 kcal pro Liegestütz. Die alte App nennt keinen Wert,
-     * gängige Schätzungen liegen bei 0,3 bis 0,5 kcal je nach Körpergewicht.
-     */
-    public static final float KCAL_PER_PUSHUP = 0.4f;
-
     public final int recordPerDay;
     public final int total;
     public final int averagePerDay;
@@ -73,8 +67,8 @@ public final class Stats {
         return v == null ? 0 : v;
     }
 
-    /** Werte pro Tag des Monats (Index 0 = Tag 1). 0 = kein Training. */
-    public static float[] monthValues(List<Session> sessions, int year, int month1, boolean calories) {
+    /** Werte pro Tag des Monats (Index 0 = Tag 1), mal factor (1 oder kcal pro Wdh.). 0 = kein Training. */
+    public static float[] monthValues(List<Session> sessions, int year, int month1, float factor) {
         Calendar c = Calendar.getInstance();
         c.clear();
         c.set(year, month1 - 1, 1);
@@ -83,7 +77,7 @@ public final class Stats {
         for (Map.Entry<Integer, Integer> e : dailyTotals(sessions).entrySet()) {
             int k = e.getKey();
             if (k / 10000 == year && (k / 100) % 100 == month1) {
-                out[k % 100 - 1] = calories ? e.getValue() * KCAL_PER_PUSHUP : e.getValue();
+                out[k % 100 - 1] = e.getValue() * factor;
             }
         }
         return out;

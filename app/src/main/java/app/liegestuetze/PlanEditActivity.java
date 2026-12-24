@@ -267,7 +267,7 @@ public class PlanEditActivity extends Activity {
         tempoBox.removeAllViews();
         boolean pull = Exercise.PULLUP.equals(ex);
         String[] names = {L.t("Runter (absenken)", "Down (lower)"), L.t("Unten halten", "Hold at bottom"),
-                pull ? L.t("Hoch (ziehen)", "Up (pull)") : L.t("Hoch (drücken)", "Up (push)"), L.t("Oben halten", "Hold at top")};
+                pull ? L.t("Hoch (ziehen)", "Up (pull)") : Exercise.SITUP.equals(ex) ? L.t("Hoch (aufrichten)", "Up (sit up)") : L.t("Hoch (drücken)", "Up (push)"), L.t("Oben halten", "Hold at top")};
         for (int i = 0; i < 4; i++) {
             final int idx = i;
             LinearLayout row = Ui.horizontal(this);

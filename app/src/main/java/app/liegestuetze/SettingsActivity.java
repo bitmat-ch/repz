@@ -115,6 +115,22 @@ public class SettingsActivity extends Activity {
             @Override public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, CalibrationActivity.class)); }
         }), Ui.fillWidth(this, 52, 10));
 
+        // Sit-ups
+        c.addView(section(L.t("Sit-ups zählen per", "Count sit-ups by")));
+        RadioGroup sg = new RadioGroup(this);
+        sg.addView(radio(L.t("Bewegung (Handy an der Brust)", "Motion (phone on your chest)"), 2000));
+        sg.addView(radio(L.t("Von Hand pro Set", "By hand per set"), 2001));
+        sg.check(s.situpMotion() ? 2000 : 2001);
+        sg.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(RadioGroup group, int id) { s.setSitupMotion(id == 2000); }
+        });
+        c.addView(sg);
+        c.addView(Ui.text(this, sm != null && sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
+                ? L.t("Halte das Handy an den Rändern flach an die Brust, Bildschirm nach außen. Bleib kurz ruhig liegen: Nach dem Ton zählt jede Wiederholung, sobald du wieder liegst.",
+                "Hold the phone by its edges flat on your chest, screen facing out. Lie still for a moment: after the beep, each rep counts once you are back down.")
+                : L.t("Kein Bewegungssensor gefunden, Sit-ups werden von Hand eingetragen.", "No motion sensor found, sit-ups are entered by hand."),
+                14, Ui.MUTED, false), Ui.fillWidth(this, 0, 6));
+
         // Training
         c.addView(section(L.t("Session", "Session")));
         c.addView(toggle(L.t("Geführter Modus (Tempo-Vorgabe)", "Guided mode (tempo)"), s.guided(), new CompoundButton.OnCheckedChangeListener() {

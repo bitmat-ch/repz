@@ -41,16 +41,22 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         settings = new Settings(this);
         ex = settings.exercise();
-        manual = Exercise.manual(ex);
         previous = settings.maxReps(ex);
-        counter = new RepCounter(this, settings, this);
+        counter = new RepCounter(this, settings, ex, this);
+        manual = counter.manual();
         rec = new SetRecorder();
         rec.startSet();
 
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(Ui.BG);
         root.addView(Ui.topBar(this, L.t("Max-Check · ", "Max check · ") + Exercise.name(ex)));
-        TextView intro = Ui.text(this, (manual
+        TextView intro = Ui.text(this, (Exercise.SITUP.equals(ex)
+                ? L.t("Mach so viele saubere Sit-ups am Stück wie möglich (ganz ablegen, ganz aufrichten). ",
+                      "Do as many clean sit-ups in a row as you can (all the way down, all the way up). ")
+                + (manual ? L.t("Danach mit −1 / +1 eintragen.", "Then enter them with −1 / +1.")
+                : L.t("Leg dich hin und halte das Handy flach an die Brust, Bildschirm nach außen. Nach dem Ton geht es los.",
+                      "Lie down and hold the phone flat on your chest, screen facing out. Start after the beep."))
+                : manual
                 ? L.t("Mach so viele saubere Klimmzüge am Stück wie möglich (ganz unten aus dem Hang, Kinn über die Stange). Danach mit −1 / +1 eintragen.",
                       "Do as many clean pull-ups in a row as you can (from a dead hang, chin over the bar). Then enter them with −1 / +1.")
                 : L.t("Mach so viele saubere Liegestütze am Stück wie möglich. Gezählt wird wie in der Session per Nasentipp oder Sensor. Hörst du auf oder bricht die Technik ein, ist der Test vorbei.",
@@ -60,7 +66,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         root.addView(intro);
 
         circle = new CounterPadView(this);
-        circle.setFooter(manual ? L.t("Fläche oder +1 tippen", "Tap the pad or +1") : L.t("Nase hier antippen", "Tap with your nose"));
+        circle.setFooter(manual ? L.t("Fläche oder +1 tippen", "Tap the pad or +1") : counter.motion() ? RepCounter.motionHint() : L.t("Nase hier antippen", "Tap with your nose"));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         clp.setMargins(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), 0);
         if (manual) {
@@ -81,7 +87,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 56));
         mlp.rightMargin = Ui.dp(this, 10);
         bottom.addView(minus, mlp);
-        if (manual) {
+        if (manual || counter.motion()) {
             Button plus = Ui.secondary(this, "+1");
             plus.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { add(1); }
