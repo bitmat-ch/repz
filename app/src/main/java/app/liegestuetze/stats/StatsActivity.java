@@ -189,9 +189,7 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
         startActivity(i);
     }
 
-    private float factor() { return calories ? Exercise.kcal(exercise) : 1f; }
-
-    private String unit() { return calories ? "kcal" : L.t("Wdh.", "reps"); }
+    private float factor() { return calories ? Exercise.kcal(exercise) : Exercise.timed(exercise) ? 1 / 60f : 1f; } // Planks in Minuten
 
     private void refresh() {
         List<Session> sessions = Exercise.filter(SessionRepository.get(this).getSessions(), exercise);
@@ -199,6 +197,8 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
         for (int i = 0; i < all.length; i++) Ui.stylePill(this, exTabs[i], all[i].equals(exercise));
         Ui.stylePill(this, tabMonth, !yearView);
         Ui.stylePill(this, tabYear, yearView);
+        boolean timed = Exercise.timed(exercise);
+        tabReps.setText(timed ? "min" : L.t("Wdh.", "Reps"));
         Ui.stylePill(this, tabReps, !calories);
         Ui.stylePill(this, tabCalories, calories);
 
@@ -218,7 +218,7 @@ public class StatsActivity extends Activity implements SessionRepository.Listene
 
         float sum = Stats.sum(lastValues);
         sumValue.setText(Stats.fmt(Math.round(sum * 10) / 10f));
-        sumLabel.setText(calories ? "kcal" : L.t("Wiederholungen", "Reps"));
+        sumLabel.setText(calories ? "kcal" : timed ? L.t("Minuten", "Minutes") : L.t("Wiederholungen", "Reps"));
         int active = 0, best = -1;
         float bestV = 0;
         for (int i = 0; i < lastValues.length; i++) {

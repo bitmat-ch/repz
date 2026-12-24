@@ -24,11 +24,14 @@ import app.liegestuetze.data.SetRecorder;
 import app.liegestuetze.data.Settings;
 
 /** Maximaltest: ein Satz, so viele saubere Wiederholungen wie möglich; danach Pegel-Empfehlung. */
-public class MaxTestActivity extends Activity implements RepCounter.Callback {
+public class MaxTestActivity extends Activity implements RepCounter.Callback, HoldTimer.Listener {
     private Settings settings;
     private RepCounter counter;
     private String ex;
     private boolean manual;
+    private boolean timed; // Planks: Werte sind Sekunden
+    private HoldTimer hold;
+    private Button minus, plus;
     private CounterPadView circle;
     private int count;
     private int previous;
@@ -44,13 +47,18 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         previous = settings.maxReps(ex);
         counter = new RepCounter(this, settings, ex, this);
         manual = counter.manual();
+        timed = Exercise.timed(ex);
+        hold = new HoldTimer(new android.os.Handler(android.os.Looper.getMainLooper()), counter, this);
         rec = new SetRecorder();
-        rec.startSet();
+        if (!timed) rec.startSet(); // Planks: erst nach dem Countdown (onHoldStart)
 
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(Ui.BG);
         root.addView(Ui.topBar(this, L.t("Max-Check · ", "Max check · ") + Exercise.name(ex)));
-        TextView intro = Ui.text(this, (Exercise.SITUP.equals(ex)
+        TextView intro = Ui.text(this, (timed
+                ? L.t("Halte einen Unterarmstütz so lange wie möglich, Körper gerade. Sinkt die Hüfte ab, ist der Test vorbei: repz misst nur die Zeit, nicht die Haltung. Nach dem Tippen hast du 5 s, um in Position zu gehen.",
+                      "Hold a forearm plank as long as you can, body straight. The test ends when your hips drop: repz only measures time, not your form. After tapping you have 5 s to get into position.")
+                : Exercise.SITUP.equals(ex)
                 ? L.t("Mach so viele saubere Sit-ups am Stück wie möglich (ganz ablegen, ganz aufrichten). ",
                       "Do as many clean sit-ups in a row as you can (all the way down, all the way up). ")
                 + (manual ? L.t("Danach mit −1 / +1 eintragen.", "Then enter them with −1 / +1.")
@@ -61,7 +69,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
                       "Do as many clean pull-ups in a row as you can (from a dead hang, chin over the bar). Then enter them with −1 / +1.")
                 : L.t("Mach so viele saubere Liegestütze am Stück wie möglich. Gezählt wird wie in der Session per Nasentipp oder Sensor. Hörst du auf oder bricht die Technik ein, ist der Test vorbei.",
                       "Do as many clean push-ups in a row as you can. Counting works as in a session (nose tap or sensor). The test ends when you stop or your form breaks down."))
-                + (previous > 0 ? L.t("\nLetzter Test: ", "\nLast test: ") + previous : ""), 15, Ui.MUTED, false);
+                + (previous > 0 ? L.t("\nLetzter Test: ", "\nLast test: ") + Exercise.value(ex, previous) : ""), 15, Ui.MUTED, false);
         intro.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), 0);
         root.addView(intro);
 
@@ -76,19 +84,29 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         } else {
             counter.attachTouch(circle);
         }
+        if (timed) {
+            circle.setOnTouchListener(new View.OnTouchListener() {
+                @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) onPadTap();
+                    return true;
+                }
+            });
+        }
         root.addView(circle, clp);
 
         LinearLayout bottom = Ui.horizontal(this);
         bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 20));
-        Button minus = Ui.secondary(this, "−1");
+        minus = Ui.secondary(this, timed ? "−5 s" : "−1");
+        if (timed) minus.setPadding(0, 0, 0, 0);
         minus.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { add(-1); }
         });
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 56));
         mlp.rightMargin = Ui.dp(this, 10);
         bottom.addView(minus, mlp);
-        if (manual || counter.motion()) {
-            Button plus = Ui.secondary(this, "+1");
+        if (manual || counter.motion() || timed) {
+            plus = Ui.secondary(this, timed ? "+5 s" : "+1");
+            if (timed) plus.setPadding(0, 0, 0, 0);
             plus.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { add(1); }
             });
@@ -98,7 +116,10 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         }
         Button finish = Ui.primary(this, L.t("Test beenden", "End test"));
         finish.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { finishTest(); }
+            @Override public void onClick(View v) {
+                if (hold.running()) endHold(); // danach korrigieren oder abschließen
+                else finishTest();
+            }
         });
         bottom.addView(finish, new LinearLayout.LayoutParams(0, Ui.dp(this, 56), 1));
         root.addView(bottom);
@@ -109,6 +130,11 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
 
     private void add(int d) {
         if (done) return;
+        if (timed) {
+            count = Math.max(1, count + 5 * d);
+            render();
+            return;
+        }
         count = Math.max(0, count + d);
         if (d > 0) { circle.flash(); if (!manual) rec.rep(); } else if (!manual) rec.undoRep();
         render();
@@ -116,9 +142,40 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
 
     @Override public void onRep() { add(1); }
 
+    @Override public void onHoldStart() { rec.startSet(); render(); }
+
+    @Override public void onHoldTick() { render(); }
+
+    @Override public void onHoldTarget() { }
+
+    /** Planks: Zeit stoppen und übernehmen; im Countdown nur abbrechen. */
+    private void endHold() {
+        if (hold.holding()) {
+            count = hold.seconds();
+            rec.endSet();
+        }
+        hold.stop();
+        render();
+    }
+
+    private void onPadTap() {
+        if (hold.canTap()) endHold();
+        else if (!hold.running() && count == 0 && !done) { hold.start(0); render(); }
+    }
+
+    private void renderHold() {
+        circle.setMain(Exercise.clock(hold.running() ? hold.shown(false) : count));
+        circle.setFooter(hold.running() ? (hold.holding() ? L.t("Tippen zum Beenden", "Tap to stop") : "")
+                : count == 0 ? L.t("Tippen zum Starten", "Tap to start") : "");
+        minus.setVisibility(count > 0 && !hold.running() ? View.VISIBLE : View.GONE);
+        plus.setVisibility(count > 0 && !hold.running() ? View.VISIBLE : View.GONE);
+    }
+
     private void render() {
-        circle.setMain(String.valueOf(count));
-        circle.setSub(previous > 0 ? (count > previous ? L.t("neuer Peak!", "new peak!") : L.t("Peak ", "peak ") + previous) : L.t("am Stück", "in a row"));
+        int now = hold.holding() ? hold.seconds() : count;
+        if (timed) renderHold(); else circle.setMain(String.valueOf(count));
+        if (hold.running() && !hold.holding()) circle.setSub(L.t("in Position gehen", "get into position"));
+        else circle.setSub(previous > 0 ? (now > previous ? L.t("neuer Peak!", "new peak!") : L.t("Peak ", "peak ") + Exercise.value(ex, previous)) : L.t("am Stück", "in a row"));
     }
 
     private void finishTest() {
@@ -138,10 +195,10 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         final Plan recPlan = Recommender.recommend(PlanStore.get(this).plans(ex), count);
         Plan cur = TrainingActivity.currentPlan(this, settings);
         StringBuilder msg = new StringBuilder();
-        msg.append(L.t("Dein Maximum: ", "Your max: ")).append(count).append(' ').append(Exercise.name(ex));
+        msg.append(L.t("Dein Maximum: ", "Your max: ")).append(Exercise.amount(ex, count));
         if (previous > 0) {
             int diff = count - previous;
-            msg.append(" (").append(diff >= 0 ? "+" : "").append(diff).append(L.t(" gegenüber dem letzten Test)", " vs. last test)"));
+            msg.append(" (").append(diff >= 0 ? "+" : "−").append(Exercise.value(ex, Math.abs(diff))).append(L.t(" gegenüber dem letzten Test)", " vs. last test)"));
         }
         msg.append(L.t(".\n\nEmpfohlenes Level:\n", ".\n\nRecommended level:\n")).append(recPlan.name).append("\n").append(recPlan.targetsText())
                 .append(L.t(", Pause ", ", rest ")).append(Plan.restText(recPlan.restSeconds))
@@ -181,13 +238,13 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         app.liegestuetze.data.Program now = ps.find(ex, prog.id);
         boolean finished = now == null || ps.finished(now);
         StringBuilder msg = new StringBuilder();
-        msg.append(L.t("Dein Maximum: ", "Your max: ")).append(count).append(' ').append(Exercise.name(ex));
+        msg.append(L.t("Dein Maximum: ", "Your max: ")).append(Exercise.amount(ex, count));
         if (previous > 0) {
             int diff = count - previous;
-            msg.append(" (").append(diff >= 0 ? "+" : "").append(diff).append(")");
+            msg.append(" (").append(diff >= 0 ? "+" : "−").append(Exercise.value(ex, Math.abs(diff))).append(")");
         }
         msg.append(".\n\n").append(prog.name);
-        if (prog.goal > 0) msg.append(L.t(" · Ziel ", " · goal ")).append(prog.goal);
+        if (prog.goal > 0) msg.append(L.t(" · Ziel ", " · goal ")).append(Exercise.value(ex, prog.goal));
         msg.append("\n");
         if (prog.goal > 0 && count >= prog.goal) {
             msg.append(L.t("Ziel erreicht! Lege einen neuen Plan mit einem höheren Ziel an.", "Goal reached! Create a new plan with a higher goal."));
@@ -223,7 +280,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
     }
 
     @Override public void onBackPressed() {
-        if (count > 0 && !done) {
+        if ((count > 0 || hold.holding()) && !done) {
             new AlertDialog.Builder(this)
                     .setTitle(L.t("Test abbrechen?", "Cancel test?"))
                     .setMessage(L.t("Das Ergebnis wird nicht gespeichert.", "The result will not be saved."))
@@ -239,5 +296,9 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
 
     @Override protected void onResume() { super.onResume(); if (!manual) counter.start(); }
 
-    @Override protected void onPause() { super.onPause(); counter.stop(); }
+    @Override protected void onPause() {
+        super.onPause();
+        if (hold.running()) endHold(); // z. B. Anruf: bis hierher zählt
+        counter.stop();
+    }
 }

@@ -29,10 +29,10 @@ import app.liegestuetze.data.Settings;
 /**
  * Das eigentliche Training: Sätze mit Pausentimer dazwischen.
  * Liegestütze: Zählen per Nasentipp und/oder Näherungssensor. Klimmzüge: Eingabe pro Satz.
- * Sit-ups: Zählen über die Bewegung oder Eingabe pro Satz.
+ * Sit-ups: Zählen über die Bewegung oder Eingabe pro Satz. Planks: gehaltene Zeit ({@link HoldTimer}).
  * Optional geführter Modus mit Tempo-Vorgabe. Zeichnet Zeitstempel jeder Wiederholung auf.
  */
-public class WorkoutActivity extends Activity implements RepCounter.Callback, TempoGuide.Listener {
+public class WorkoutActivity extends Activity implements RepCounter.Callback, TempoGuide.Listener, HoldTimer.Listener {
     private static final int COUNTING = 0, REST = 1, DONE = 2;
 
     private Settings settings;
@@ -42,6 +42,9 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
     private Plan plan;
     private String ex;
     private boolean manual;
+    private boolean timed;     // Planks: Werte sind Sekunden
+    private boolean held;      // Planks: letztes Set gehalten, wartet auf Korrektur oder Abschluss
+    private HoldTimer hold;
     private int[] reps;
     private int setIndex;
     private int phase = COUNTING;
@@ -85,6 +88,8 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         counter = new RepCounter(this, settings, ex, this);
         manual = counter.manual();
         guide = new TempoGuide(handler, counter, this);
+        timed = Exercise.timed(ex);
+        hold = new HoldTimer(handler, counter, this);
 
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(manual ? Ui.BG : (Ui.dark ? 0xFF000000 : Ui.BG));
@@ -111,6 +116,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
                 updateGuide();
             }
         });
+        if (timed) guideBtn.setVisibility(View.GONE);
         bar.addView(guideBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 44)));
         soundBtn = Ui.text(this, "", 13, Ui.TEXT, true);
         soundBtn.setGravity(Gravity.CENTER);
@@ -143,6 +149,14 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         tlp.topMargin = Ui.dp(this, 12);
         zone.addView(touchArea, tlp);
         if (!manual) counter.attachTouch(zone);
+        if (timed) {
+            zone.setOnTouchListener(new View.OnTouchListener() {
+                @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && phase == COUNTING && hold.canTap()) endHold(hold.seconds());
+                    return true;
+                }
+            });
+        }
         root.addView(zone, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
         hint = Ui.text(this, "", 14, Ui.MUTED, false);
@@ -152,15 +166,17 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
 
         LinearLayout bottom = Ui.horizontal(this);
         bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 20));
-        minus = Ui.secondary(this, "−1");
+        minus = Ui.secondary(this, timed ? "−5 s" : "−1");
         minus.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                if (timed) { correct(-5); return; }
                 if (phase == COUNTING && reps[setIndex] > 0) { reps[setIndex]--; rec.undoRep(); render(); }
             }
         });
-        plusOne = Ui.secondary(this, "+1");
+        plusOne = Ui.secondary(this, timed ? "+5 s" : "+1");
         plusOne.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                if (timed) { correct(5); return; }
                 if (phase == COUNTING) { reps[setIndex]++; if (!manual) rec.rep(); circle.flash(); render(); }
             }
         });
@@ -172,13 +188,14 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         primary.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { onPrimary(); }
         });
-        LinearLayout.LayoutParams small = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 56));
+        if (timed) for (Button b1 : new Button[]{minus, plusOne, plus15}) b1.setPadding(0, 0, 0, 0); // vier Knöpfe in der Pause
+        LinearLayout.LayoutParams small = new LinearLayout.LayoutParams(Ui.dp(this, timed ? 60 : 72), Ui.dp(this, 56));
         small.rightMargin = Ui.dp(this, 8);
         bottom.addView(minus, small);
-        LinearLayout.LayoutParams small2 = new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 56));
+        LinearLayout.LayoutParams small2 = new LinearLayout.LayoutParams(Ui.dp(this, timed ? 64 : 84), Ui.dp(this, 56));
         small2.rightMargin = Ui.dp(this, 8);
         bottom.addView(plus15, small2);
-        LinearLayout.LayoutParams small3 = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 56));
+        LinearLayout.LayoutParams small3 = new LinearLayout.LayoutParams(Ui.dp(this, timed ? 60 : 72), Ui.dp(this, 56));
         small3.rightMargin = Ui.dp(this, 8);
         bottom.addView(plusOne, small3);
         bottom.addView(primary, new LinearLayout.LayoutParams(0, Ui.dp(this, 56), 1));
@@ -198,7 +215,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
 
     /** Geführten Modus je nach Einstellung und Phase starten/stoppen. */
     private void updateGuide() {
-        boolean on = settings.guided() && TempoGuide.usable(plan.tempo);
+        boolean on = !timed && settings.guided() && TempoGuide.usable(plan.tempo);
         guideBtn.setText(L.t("Tempo ", "Tempo ") + plan.tempoText());
         guideBtn.setTextColor(on ? Ui.ON_ACCENT : Ui.MUTED);
         guideBtn.setBackground(Ui.rounded(this, on ? Ui.ACCENT : Ui.SURFACE, 22));
@@ -219,15 +236,56 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
     private void startSet(int i) {
         setIndex = i;
         phase = COUNTING;
-        rec.startSet();
+        held = false;
+        if (!timed) rec.startSet(); // Planks: erst nach dem Countdown (onHoldStart)
         counter.setEnabled(!manual);
         // Manuelle Eingabe: mit dem Zielwert vorbelegen, dann mit -1/+1 korrigieren
         if (manual && reps[setIndex] == 0) reps[setIndex] = plan.targets[setIndex];
         circle.setProgress(-1);
         circle.setMode(CounterPadView.COUNT);
-        circle.setFooter(manual ? "" : counter.motion() ? RepCounter.motionHint() : L.t("Nase hier antippen", "Tap with your nose"));
+        circle.setFooter(manual || timed ? "" : counter.motion() ? RepCounter.motionHint() : L.t("Nase hier antippen", "Tap with your nose"));
+        if (timed) hold.start(plan.targets[setIndex]);
         render();
         updateGuide();
+    }
+
+    @Override public void onHoldStart() { rec.startSet(); render(); }
+
+    @Override public void onHoldTick() { renderHold(); }
+
+    @Override public void onHoldTarget() {
+        if (settings.autoAdvance() && !(isLastSet() && plan.lastSetOpen)) endHold(plan.targets[setIndex]);
+    }
+
+    /** Plank beenden: weiter in die Pause, nach dem letzten Set auf Korrektur oder Abschluss warten. */
+    private void endHold(int secs) {
+        hold.stop();
+        reps[setIndex] = secs;
+        if (rec.setCount() <= setIndex) rec.startSet(); // schon im Countdown beendet
+        rec.endSet();
+        if (isLastSet()) {
+            held = true;
+            circle.setProgress(-1);
+            render();
+        } else {
+            startRest();
+        }
+    }
+
+    /** Gehaltene Zeit des letzten Sets korrigieren (in der Pause oder am Ende). */
+    private void correct(int d) {
+        if (phase != REST && !(phase == COUNTING && held)) return;
+        reps[setIndex] = Math.max(0, reps[setIndex] + d);
+        render();
+    }
+
+    private void renderHold() {
+        boolean open = isLastSet() && plan.lastSetOpen;
+        circle.setMain(held ? Exercise.clock(reps[setIndex]) : Exercise.clock(hold.shown(!open)));
+        circle.setProgress(held ? -1f : hold.progress());
+        circle.setSub(held ? L.t("gehalten", "held") : hold.holding()
+                ? L.t("Set ", "Set ") + (setIndex + 1) + L.t(" von ", " of ") + reps.length + L.t("  ·  halten", "  ·  hold")
+                : L.t("in Position gehen", "get into position"));
     }
 
     private void startRest() {
@@ -263,7 +321,8 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
 
     private void onPrimary() {
         if (phase == COUNTING) {
-            if (isLastSet()) finishWorkout();
+            if (timed && hold.running()) endHold(hold.seconds());
+            else if (isLastSet()) finishWorkout();
             else startRest();
         } else if (phase == REST) {
             handler.removeCallbacks(tick);
@@ -293,7 +352,17 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         if (phase == DONE) return;
 
         int target = plan.targets[setIndex];
-        if (phase == COUNTING) {
+        if (phase == COUNTING && timed) {
+            renderHold();
+            boolean open = isLastSet() && plan.lastSetOpen;
+            hint.setText(held ? L.t("Zu spät getippt? Mit −5 s / +5 s korrigieren.", "Tapped too late? Correct with −5 s / +5 s.")
+                    : (open ? L.t("Letztes Set: mindestens ", "Last set: at least ") : L.t("Ziel: ", "Goal: ")) + Exercise.value(ex, target)
+                    + L.t(". Tippen beendet das Set.", ". Tap to end the set."));
+            primary.setText(held ? L.t("Session beenden", "Finish session") : L.t("Set beenden", "End set"));
+            minus.setVisibility(held ? View.VISIBLE : View.GONE);
+            plusOne.setVisibility(held ? View.VISIBLE : View.GONE);
+            plus15.setVisibility(View.GONE);
+        } else if (phase == COUNTING) {
             circle.setMain(String.valueOf(reps[setIndex]));
             int left = target - reps[setIndex];
             boolean open = isLastSet() && plan.lastSetOpen;
@@ -315,10 +384,10 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
             plusOne.setVisibility(manual || counter.motion() ? View.VISIBLE : View.GONE);
             plus15.setVisibility(View.GONE);
         } else if (phase == REST) {
-            hint.setText(L.t("Nächstes Set: ", "Next set: ") + plan.targets[setIndex + 1]);
-            primary.setText(L.t("Pause überspringen", "Skip rest"));
-            minus.setVisibility(View.GONE);
-            plusOne.setVisibility(View.GONE);
+            hint.setText(L.t("Nächstes Set: ", "Next set: ") + Exercise.value(ex, plan.targets[setIndex + 1]));
+            primary.setText(timed ? L.t("Weiter", "Next") : L.t("Pause überspringen", "Skip rest"));
+            minus.setVisibility(timed ? View.VISIBLE : View.GONE);
+            plusOne.setVisibility(timed ? View.VISIBLE : View.GONE);
             plus15.setVisibility(View.VISIBLE);
         }
     }
@@ -373,8 +442,8 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         circle.setMode(CounterPadView.DONE);
         circle.setFooter("");
         circle.setProgress(-1);
-        circle.setMain(String.valueOf(total));
-        circle.setSub(L.t("gesamt", "total"));
+        circle.setMain(timed ? Exercise.clock(total) : String.valueOf(total));
+        circle.setSub(timed ? L.t("gesamt gehalten", "held in total") : L.t("gesamt", "total"));
         String day = Programs.dayStatus(this, settings);
         hint.setText(msg + (day.length() > 0 ? "\n" + day : "") + "\n" + metricsText(s));
         primary.setText(L.t("Fertig", "Done"));
@@ -400,13 +469,14 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
 
     @Override public void onBackPressed() {
         if (phase == DONE || saved) { finish(); return; }
+        if (hold.holding()) endHold(hold.seconds()); // gehaltene Zeit nicht verlieren
         int done = 0;
         for (int r : reps) done += r;
         if (done == 0) { finish(); return; }
         new AlertDialog.Builder(this)
                 .setTitle(L.t("Session abbrechen?", "Stop session?"))
-                .setMessage(L.t("Du hast schon " + done + " " + Exercise.name(ex) + " gemacht. Sollen sie gespeichert werden? Das Level steigt dabei nicht.",
-                        "You already did " + done + " " + Exercise.name(ex) + ". Save them? The level will not go up."))
+                .setMessage(L.t("Du hast schon " + Exercise.amount(ex, done) + " gemacht. Sollen sie gespeichert werden? Das Level steigt dabei nicht.",
+                        "You already did " + Exercise.amount(ex, done) + ". Save them? The level will not go up."))
                 .setPositiveButton(L.t("Speichern", "Save"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         save();
@@ -426,10 +496,14 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         counter.start();
         if (phase == REST) { handler.removeCallbacks(tick); handler.post(tick); }
         if (phase == COUNTING) updateGuide();
+        if (timed && phase == COUNTING && !held && !hold.running()) hold.start(plan.targets[setIndex]);
     }
 
     @Override protected void onPause() {
         super.onPause();
+        // Plank unterbrochen (z. B. Anruf): bis hierher zählt. Im Countdown beginnt er beim Zurückkehren neu.
+        if (timed && phase == COUNTING && !held && !saved && hold.holding()) endHold(hold.seconds());
+        hold.stop();
         counter.stop();
         guide.stop();
         // Der Pausentimer läuft über die Endzeit weiter und wird beim Zurückkehren nachgeholt.

@@ -48,6 +48,10 @@ public final class PlanStore {
     /** ANNAHME: Sit-up-Niveaus = Liegestütz-Niveaus x 1,0. Geschätzt, frei änderbar. */
     private static final double SITUP_FACTOR = 1.0;
 
+    /** ANNAHME: Plank-Niveaus = Liegestütz-Niveaus x 3 Sekunden, auf 5 s gerundet, mind. 10 s. */
+    private static final double PLANK_FACTOR = 3.0;
+    private static final int PLANK_MIN = 10;
+
     /** ANNAHME: Klimmzug-Niveaus = Liegestütz-Niveaus x 0,35 (mind. 1). Geschätzt, frei änderbar. */
     private static final double PULLUP_FACTOR = 0.35;
 
@@ -71,7 +75,7 @@ public final class PlanStore {
 
     public static int restForStep(int step) { return step == 1 ? 60 : step == 2 ? 90 : 120; }
 
-    private static String prefix(String ex) { return Exercise.PULLUP.equals(ex) ? "Z:" : Exercise.SITUP.equals(ex) ? "S:" : "P:"; }
+    private static String prefix(String ex) { return Exercise.PULLUP.equals(ex) ? "Z:" : Exercise.SITUP.equals(ex) ? "S:" : Exercise.PLANK.equals(ex) ? "H:" : "P:"; }
 
     public static String builtinId(String ex, int level, int step, int diff) {
         return prefix(ex) + level + "-" + step + "-" + Plan.DIFF_KEY[diff];
@@ -79,7 +83,9 @@ public final class PlanStore {
 
     private static List<Plan> builtins(String ex) {
         List<Plan> list = new ArrayList<Plan>();
-        double factor = Exercise.PULLUP.equals(ex) ? PULLUP_FACTOR : Exercise.SITUP.equals(ex) ? SITUP_FACTOR : 1.0;
+        double factor = Exercise.PULLUP.equals(ex) ? PULLUP_FACTOR : Exercise.SITUP.equals(ex) ? SITUP_FACTOR
+                : Exercise.PLANK.equals(ex) ? PLANK_FACTOR : 1.0;
+        int min = Exercise.timed(ex) ? PLANK_MIN : 1;
         boolean estimated = !Exercise.PUSHUP.equals(ex);
         int i = 0;
         for (int l = 1; l <= LEVELS; l++) {
@@ -88,7 +94,7 @@ public final class PlanStore {
                     int[] src = PUSHUP_LEVELS[i++];
                     int[] t = new int[src.length];
                     for (int k = 0; k < t.length; k++) {
-                        t[k] = Math.max(1, (int) Math.round(src[k] * factor));
+                        t[k] = Math.max(min, Exercise.round(ex, src[k] * factor));
                     }
                     String name = "Level " + l + "." + s + " \u00b7 " + Plan.diffName(d);
                     list.add(new Plan(builtinId(ex, l, s, d), ex, name, t, restForStep(s), true, l, s, d, estimated, false));

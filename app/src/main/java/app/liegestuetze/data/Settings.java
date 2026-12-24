@@ -34,7 +34,7 @@ public final class Settings {
     public String exercise() { return p.getString("exercise", Exercise.PUSHUP); }
     public void setExercise(String ex) { p.edit().putString("exercise", ex).apply(); }
 
-    /** Aktueller Pegel je Übung. Standard: Niveau 4-1 (Hart) bei Liegestützen, 1-1 (Normal) bei Klimmzügen und Sit-ups. */
+    /** Aktueller Pegel je Übung. Standard: Niveau 4-1 (Hart) bei Liegestützen, 1-1 (Normal) bei den anderen Übungen. */
     public String planId(String ex) {
         String def;
         if (!Exercise.PUSHUP.equals(ex)) {
@@ -103,7 +103,7 @@ public final class Settings {
         p.edit().clear().putString("language", lang).putInt("theme", theme).apply();
     }
 
-    /** Letzter Maximaltest je Übung (0 = noch keiner). */
+    /** Letzter Maximaltest je Übung (Wiederholungen bzw. Sekunden, 0 = noch keiner). */
     public int maxReps(String ex) { return p.getInt("max_" + ex, 0); }
     public long maxDate(String ex) { return p.getLong("maxDate_" + ex, 0); }
     public void setMax(String ex, int reps) {

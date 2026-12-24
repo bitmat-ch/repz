@@ -47,6 +47,7 @@ public final class FitWriter {
         long end = s.endedAt > start ? s.endedAt : start + estimateMs(s);
         long elapsedMs = end - start;
         long activeMs = s.activeMs() > 0 ? s.activeMs() : elapsedMs;
+        boolean timed = Exercise.timed(s.exercise);
         int category = Exercise.fitCategory(s.exercise);
         int kcal = Math.round(s.total() * Exercise.kcal(s.exercise));
 
@@ -68,10 +69,11 @@ public final class FitWriter {
         for (int i = 0; i < n; i++) {
             long ss = i < s.setStart.length && s.setStart[i] > 0 ? s.setStart[i] : cursor;
             long se = i < s.setEnd.length && s.setEnd[i] > ss ? s.setEnd[i] : ss + Math.max(1000L, s.sets[i] * 2000L);
+            if (timed) se = ss + Math.max(1, s.sets[i]) * 1000L; // gehaltene Zeit, auch nach einer Korrektur
             if (i > 0 && ss > cursor) { // Pause davor
                 u8(2); u32(fitTime(ss)); u32(ss - cursor); u16(0); u8(0); u32(fitTime(cursor)); u16(0xFFFF); u16(idx++);
             }
-            u8(2); u32(fitTime(se)); u32(se - ss); u16(s.sets[i]); u8(1); u32(fitTime(ss)); u16(category); u16(idx++);
+            u8(2); u32(fitTime(se)); u32(se - ss); u16(timed ? 0xFFFF : s.sets[i]); u8(1); u32(fitTime(ss)); u16(category); u16(idx++);
             cursor = se;
         }
         if (end < cursor) end = cursor;
@@ -122,9 +124,9 @@ public final class FitWriter {
         return out.toByteArray();
     }
 
-    /** Schätzung für alte Sessions ohne Zeitmessung: 2 s pro Wdh. plus 60 s Pause je Satzwechsel. */
+    /** Schätzung für alte Sessions ohne Zeitmessung: 2 s pro Wdh. (Planks: gehaltene Zeit) plus 60 s Pause je Satzwechsel. */
     private static long estimateMs(Session s) {
-        return s.total() * 2000L + Math.max(0, s.sets.length - 1) * 60000L;
+        return s.total() * (Exercise.timed(s.exercise) ? 1000L : 2000L) + Math.max(0, s.sets.length - 1) * 60000L;
     }
 
     private static final int[] CRC_TABLE = {0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401,

@@ -82,9 +82,9 @@ public class PlanEditActivity extends Activity {
         presetDesc = Ui.text(this, "", 14, Ui.MUTED, false);
         c.addView(presetDesc, Ui.fillWidth(this, 0, 6));
         LinearLayout maxRow = Ui.horizontal(this);
-        maxRow.addView(Ui.text(this, L.t("Maximum am Stück:", "Max in a row:"), 16, Ui.TEXT, false));
+        maxRow.addView(Ui.text(this, Exercise.timed(ex) ? L.t("Maximum (s):", "Max (s):") : L.t("Maximum am Stück:", "Max in a row:"), 16, Ui.TEXT, false));
         maxEdit = edit(InputType.TYPE_CLASS_NUMBER);
-        maxEdit.setHint(L.t("z. B. 30", "e.g. 30"));
+        maxEdit.setHint(Exercise.timed(ex) ? L.t("z. B. 90", "e.g. 90") : L.t("z. B. 30", "e.g. 30"));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 90), ViewGroup.LayoutParams.WRAP_CONTENT);
         mlp.leftMargin = Ui.dp(this, 10);
         maxRow.addView(maxEdit, mlp);
@@ -99,7 +99,7 @@ public class PlanEditActivity extends Activity {
         c.addView(maxRow, Ui.fillWidth(this, 0, 8));
 
         // Sätze
-        c.addView(section(L.t("Sets und Wiederholungen", "Sets and reps")));
+        c.addView(section(Exercise.timed(ex) ? L.t("Sets und Haltezeit (Sekunden)", "Sets and hold time (seconds)") : L.t("Sets und Wiederholungen", "Sets and reps")));
         setsBox = Ui.vertical(this);
         c.addView(setsBox);
         sumView = Ui.text(this, "", 14, Ui.MUTED, false);
@@ -108,7 +108,7 @@ public class PlanEditActivity extends Activity {
         addSet.setTextSize(16);
         addSet.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                targets.add(targets.isEmpty() ? 10 : targets.get(targets.size() - 1));
+                targets.add(targets.isEmpty() ? 10 * Exercise.step(ex) : targets.get(targets.size() - 1));
                 renderSets();
             }
         });
@@ -156,6 +156,9 @@ public class PlanEditActivity extends Activity {
             }
         });
         c.addView(tempoReset);
+        if (Exercise.timed(ex)) { // Planks haben kein Tempo
+            for (int i = c.indexOfChild(tempoBox) - 2; i < c.getChildCount(); i++) c.getChildAt(i).setVisibility(View.GONE);
+        }
 
         // Aktionen
         Button save = Ui.primary(this, L.t("Speichern", "Save"));
@@ -192,7 +195,7 @@ public class PlanEditActivity extends Activity {
             open = original.lastSetOpen;
         } else {
             nameEdit.setText(L.t("Mein Level", "My level"));
-            int[] def = Presets.build(0, Exercise.PULLUP.equals(ex) ? 8 : 30, ex).targets;
+            int[] def = Presets.build(0, Exercise.PULLUP.equals(ex) ? 8 : Exercise.timed(ex) ? 60 : 30, ex).targets;
             for (int v : def) targets.add(v);
             rest = Exercise.PULLUP.equals(ex) ? 90 : 60;
             open = true;
@@ -226,7 +229,7 @@ public class PlanEditActivity extends Activity {
         if (original == null || original.custom()) {
             String n = Presets.names()[idx];
             int colon = n.indexOf(':');
-            nameEdit.setText((colon > 0 ? n.substring(0, colon) : n) + " (Max " + max + ")");
+            nameEdit.setText((colon > 0 ? n.substring(0, colon) : n) + " (Max " + Exercise.value(ex, max) + ")");
         }
         renderSets();
     }
@@ -242,13 +245,13 @@ public class PlanEditActivity extends Activity {
             boolean last = i == targets.size() - 1;
             row.addView(Ui.text(this, L.t("Set ", "Set ") + (i + 1) + (last && openBox.isChecked() ? L.t(" (mind.)", " (min.)") : ""), 16, Ui.TEXT, false), Ui.weight(1));
             row.addView(stepBtn("−", new View.OnClickListener() {
-                @Override public void onClick(View v) { targets.set(idx, Math.max(1, targets.get(idx) - 1)); renderSets(); }
+                @Override public void onClick(View v) { targets.set(idx, Math.max(Exercise.step(ex), targets.get(idx) - Exercise.step(ex))); renderSets(); }
             }));
             TextView val = Ui.text(this, String.valueOf(targets.get(i)), 20, Ui.ACCENT_TEXT, true);
             val.setGravity(Gravity.CENTER);
             row.addView(val, new LinearLayout.LayoutParams(Ui.dp(this, 56), ViewGroup.LayoutParams.WRAP_CONTENT));
             row.addView(stepBtn("+", new View.OnClickListener() {
-                @Override public void onClick(View v) { targets.set(idx, targets.get(idx) + 1); renderSets(); }
+                @Override public void onClick(View v) { targets.set(idx, targets.get(idx) + Exercise.step(ex)); renderSets(); }
             }));
             TextView del = Ui.text(this, "✕", 18, Ui.MUTED, false);
             del.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8));
@@ -260,7 +263,8 @@ public class PlanEditActivity extends Activity {
             row.addView(del);
             setsBox.addView(row);
         }
-        sumView.setText(L.t(targets.size() + " Sets, zusammen " + sum + " Wiederholungen", targets.size() + " sets, " + sum + " reps in total"));
+        if (Exercise.timed(ex)) sumView.setText(L.t(targets.size() + " Sets, zusammen ", targets.size() + " sets, in total ") + Exercise.value(ex, sum));
+        else sumView.setText(L.t(targets.size() + " Sets, zusammen " + sum + " Wiederholungen", targets.size() + " sets, " + sum + " reps in total"));
     }
 
     private void renderTempo() {

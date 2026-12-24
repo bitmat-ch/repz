@@ -10,6 +10,11 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 - Zählen über die Bewegung: Handy flach an die Brust, Bildschirm nach außen, kurz ruhig liegen bis zum Ton. Jede Wiederholung zählt, sobald du wieder liegst. Alternativ von Hand pro Set (Einstellungen › Sit-ups zählen per).
 - Die Übung wählst du auf der Startseite jetzt in einer eigenen Zeile.
 
+### Neu: Planks
+- Vierte Übung, gemessen wird die gehaltene Zeit. Sessions, Freies Set, Max-Check, Level, eigene Pläne, Ziele (in Minuten), Logbuch und Export wie bei den anderen Übungen.
+- 5 s Countdown vor jedem Set, Töne zur Hälfte, in den letzten 3 Sekunden und beim Ziel. Tippen auf die große Fläche beendet das Set früher, danach mit −5 s / +5 s korrigierbar.
+- CSV-Export: neue letzte Spalte „Einheit“ (Wdh. oder s).
+
 ### Behoben
 - Die Monats-Heatmap im Logbuch rechnete Kalorien bei Klimmzügen mit dem Wert für Liegestütze.
 

@@ -91,7 +91,7 @@ public final class Plan {
             b.append(targets[i]);
         }
         if (lastSetOpen && targets.length > 0) b.append('+');
-        return b.toString();
+        return b.append(Exercise.suffix(exercise)).toString();
     }
 
     public int total() {

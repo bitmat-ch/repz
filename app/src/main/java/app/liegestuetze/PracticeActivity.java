@@ -21,10 +21,13 @@ import app.liegestuetze.data.SetRecorder;
 import app.liegestuetze.data.Settings;
 
 /** Freies Training: einfach zählen, mit Lücke zum Rekord. */
-public class PracticeActivity extends Activity implements RepCounter.Callback {
+public class PracticeActivity extends Activity implements RepCounter.Callback, HoldTimer.Listener {
     private Settings settings;
     private String ex;
     private boolean manual;
+    private boolean timed; // Planks: Werte sind Sekunden
+    private HoldTimer hold;
+    private Button minus, plus;
     private RepCounter counter;
     private CounterPadView circle;
     private TextView gap, recordView, soundBtn, setsView;
@@ -43,13 +46,15 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
         ex = settings.exercise();
         counter = new RepCounter(this, settings, ex, this);
         manual = counter.manual();
+        timed = Exercise.timed(ex);
+        hold = new HoldTimer(new android.os.Handler(android.os.Looper.getMainLooper()), counter, this);
         for (Session s : Exercise.filter(SessionRepository.get(this).getSessions(), ex)) {
             // Rekord = meiste Wiederholungen in einem Satz am Stück
             if (Session.PRAXIS.equals(s.type)) for (int v : s.sets) record = Math.max(record, v);
         }
         initialRecord = record;
         rec = new SetRecorder();
-        rec.startSet();
+        if (!timed) rec.startSet(); // Planks: erst nach dem Countdown (onHoldStart)
 
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(manual ? Ui.BG : (Ui.dark ? 0xFF000000 : Ui.BG));
@@ -90,7 +95,14 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         clp.topMargin = Ui.dp(this, 12);
         zone.addView(circle, clp);
-        if (!manual) {
+        if (timed) {
+            zone.setOnTouchListener(new View.OnTouchListener() {
+                @Override public boolean onTouch(View v, android.view.MotionEvent e) {
+                    if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) onPadTap();
+                    return true;
+                }
+            });
+        } else if (!manual) {
             counter.attachTouch(zone);
         } else {
             circle.setOnClickListener(new View.OnClickListener() {
@@ -101,17 +113,19 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
 
         LinearLayout bottom = Ui.horizontal(this);
         bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 20));
-        Button minus = Ui.secondary(this, "−1");
+        minus = Ui.secondary(this, timed ? "−5 s" : "−1");
+        if (timed) minus.setPadding(0, 0, 0, 0);
         minus.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { if (count > 0) { count--; rec.undoRep(); render(); } }
+            @Override public void onClick(View v) { if (timed) correct(-5); else if (count > 0) { count--; rec.undoRep(); render(); } }
         });
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 56));
         mlp.rightMargin = Ui.dp(this, 10);
         bottom.addView(minus, mlp);
-        if (manual || counter.motion()) {
-            Button plus = Ui.secondary(this, "+1");
+        if (manual || counter.motion() || timed) {
+            plus = Ui.secondary(this, timed ? "+5 s" : "+1");
+            if (timed) plus.setPadding(0, 0, 0, 0);
             plus.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { onRep(); }
+                @Override public void onClick(View v) { if (timed) correct(5); else onRep(); }
             });
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 56));
             plp.rightMargin = Ui.dp(this, 10);
@@ -153,6 +167,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
 
     /** Aktuellen Satz abschließen und einen neuen bei 0 beginnen. */
     private void nextSet() {
+        if (hold.running()) endHold();
         if (count == 0) {
             Toast.makeText(this, L.t("Das aktuelle Set ist noch leer", "The current set is still empty"), Toast.LENGTH_SHORT).show();
             return;
@@ -160,7 +175,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
         sets.add(count);
         count = 0;
         rec.endSet();
-        rec.startSet();
+        if (timed) hold.start(0); else rec.startSet();
         recordAnnounced = false;
         record = Math.max(record, sets.get(sets.size() - 1));
         counter.beep(ToneGenerator.TONE_PROP_ACK, 250);
@@ -168,18 +183,53 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
     }
 
     private void render() {
-        circle.setMain(String.valueOf(count));
-        circle.setSub(L.t("Set ", "Set ") + (sets.size() + 1));
+        int now = hold.holding() ? hold.seconds() : count;
+        if (timed) renderHold(); else circle.setMain(String.valueOf(count));
+        circle.setSub(hold.running() && !hold.holding() ? L.t("in Position gehen", "get into position") : L.t("Set ", "Set ") + (sets.size() + 1));
         if (sets.isEmpty()) {
             setsView.setText(L.t("Set 1", "Set 1"));
         } else {
             StringBuilder sb = new StringBuilder(L.t("Bisher: ", "So far: "));
-            for (int i = 0; i < sets.size(); i++) sb.append(i > 0 ? " \u00b7 " : "").append(sets.get(i));
-            sb.append(L.t("   (gesamt ", "   (total ")).append(setsTotal() + count).append(")");
+            for (int i = 0; i < sets.size(); i++) sb.append(i > 0 ? " \u00b7 " : "").append(Exercise.value(ex, sets.get(i)));
+            sb.append(L.t("   (gesamt ", "   (total ")).append(Exercise.value(ex, setsTotal() + now)).append(")");
             setsView.setText(sb.toString());
         }
-        gap.setText(L.t("bis zum Peak: ", "to peak: ") + Math.max(0, record - count));
-        recordView.setText(L.t("Peak ", "Peak ") + Math.max(record, count));
+        gap.setText(L.t("bis zum Peak: ", "to peak: ") + Exercise.value(ex, Math.max(0, record - now)));
+        recordView.setText(L.t("Peak ", "Peak ") + Exercise.value(ex, Math.max(record, now)));
+    }
+
+    @Override public void onHoldStart() { rec.startSet(); render(); }
+
+    @Override public void onHoldTick() { render(); }
+
+    @Override public void onHoldTarget() { }
+
+    /** Planks: Zeit stoppen und übernehmen; im Countdown nur abbrechen. */
+    private void endHold() {
+        if (hold.holding()) {
+            count = hold.seconds();
+            rec.endSet();
+        }
+        hold.stop();
+        render();
+    }
+
+    private void onPadTap() {
+        if (hold.canTap()) endHold();
+        else if (!hold.running() && count == 0) { hold.start(0); render(); }
+    }
+
+    private void renderHold() {
+        circle.setMain(Exercise.clock(hold.running() ? hold.shown(false) : count));
+        circle.setFooter(hold.running() ? (hold.holding() ? L.t("Tippen zum Beenden", "Tap to stop") : "")
+                : count == 0 ? L.t("Tippen zum Starten", "Tap to start") : "");
+        minus.setVisibility(count > 0 && !hold.running() ? View.VISIBLE : View.GONE);
+        plus.setVisibility(count > 0 && !hold.running() ? View.VISIBLE : View.GONE);
+    }
+
+    /** Gehaltene Zeit nachträglich korrigieren. */
+    private void correct(int d) {
+        if (count > 0) { count = Math.max(1, count + d); render(); }
     }
 
     @Override public void onRep() {
@@ -196,25 +246,27 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
     }
 
     private void finishPractice() {
+        if (hold.running()) endHold();
         if (count > 0) { sets.add(count); count = 0; }
         if (!sets.isEmpty()) {
             int[] arr = new int[sets.size()];
             int best = 0;
             for (int i = 0; i < arr.length; i++) { arr[i] = sets.get(i); best = Math.max(best, arr[i]); }
             SessionRepository.get(this).add(rec.build(Session.PRAXIS, null, arr, new int[0], ex));
-            String msg = L.t(setsTotal() + " " + Exercise.name(ex) + " in " + arr.length + (arr.length == 1 ? " Set" : " Sets") + " gespeichert",
-                    setsTotal() + " " + Exercise.name(ex) + " in " + arr.length + (arr.length == 1 ? " set" : " sets") + " saved");
-            if (best > initialRecord) msg = L.t("Neuer Peak: " + best + " am Stück! ", "New peak: " + best + " in a row! ") + msg;
+            String msg = L.t(Exercise.amount(ex, setsTotal()) + " in " + arr.length + (arr.length == 1 ? " Set" : " Sets") + " gespeichert",
+                    Exercise.amount(ex, setsTotal()) + " in " + arr.length + (arr.length == 1 ? " set" : " sets") + " saved");
+            if (best > initialRecord) msg = L.t("Neuer Peak: " + Exercise.value(ex, best) + " am Stück! ", "New peak: " + Exercise.value(ex, best) + " in a row! ") + msg;
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         }
         finish();
     }
 
     @Override public void onBackPressed() {
+        if (hold.running()) endHold();
         if (count == 0 && sets.isEmpty()) { finish(); return; }
         new AlertDialog.Builder(this)
                 .setTitle(L.t("Freies Set beenden?", "End open set?"))
-                .setMessage(L.t("Speichern: ", "Save: ") + (setsTotal() + count) + " " + Exercise.name(ex) + "?")
+                .setMessage(L.t("Speichern: ", "Save: ") + Exercise.amount(ex, setsTotal() + count) + "?")
                 .setPositiveButton(L.t("Speichern", "Save"), new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) { finishPractice(); }
                 })
@@ -227,5 +279,9 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
 
     @Override protected void onResume() { super.onResume(); if (!manual) counter.start(); }
 
-    @Override protected void onPause() { super.onPause(); counter.stop(); }
+    @Override protected void onPause() {
+        super.onPause();
+        if (hold.running()) endHold(); // z. B. Anruf: bis hierher zählt
+        counter.stop();
+    }
 }
