@@ -40,9 +40,9 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         settings = new Settings(this);
-        counter = new RepCounter(this, settings, this);
         ex = settings.exercise();
-        manual = Exercise.manual(ex);
+        counter = new RepCounter(this, settings, ex, this);
+        manual = counter.manual();
         for (Session s : Exercise.filter(SessionRepository.get(this).getSessions(), ex)) {
             // Rekord = meiste Wiederholungen in einem Satz am Stück
             if (Session.PRAXIS.equals(s.type)) for (int v : s.sets) record = Math.max(record, v);
@@ -86,7 +86,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
         setsView = Ui.text(this, "", 14, Ui.MUTED, false);
         zone.addView(setsView, Ui.fillWidth(this, 0, 4));
         circle = new CounterPadView(this);
-        circle.setFooter(manual ? L.t("Fläche oder +1 tippen", "Tap the pad or +1") : L.t("Nase hier antippen", "Tap with your nose"));
+        circle.setFooter(manual ? L.t("Fläche oder +1 tippen", "Tap the pad or +1") : counter.motion() ? RepCounter.motionHint() : L.t("Nase hier antippen", "Tap with your nose"));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
         clp.topMargin = Ui.dp(this, 12);
         zone.addView(circle, clp);
@@ -108,7 +108,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 56));
         mlp.rightMargin = Ui.dp(this, 10);
         bottom.addView(minus, mlp);
-        if (manual) {
+        if (manual || counter.motion()) {
             Button plus = Ui.secondary(this, "+1");
             plus.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { onRep(); }

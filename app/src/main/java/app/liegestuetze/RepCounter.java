@@ -13,11 +13,13 @@ import android.os.Vibrator;
 import android.view.MotionEvent;
 import android.view.View;
 
+import app.liegestuetze.data.Exercise;
 import app.liegestuetze.data.Settings;
 
 /**
- * Zählt Wiederholungen über Berührung (Nasentipp) und/oder den Näherungssensor.
- * Beide Quellen teilen sich eine Sperrzeit, damit ein Tipp, bei dem das Gesicht
+ * Zählt Wiederholungen: Liegestütze über Berührung (Nasentipp) und/oder den Näherungssensor,
+ * Sit-ups über die Bewegung ({@link SitupDetector}). Klimmzüge werden von Hand eingetragen.
+ * Berührung und Näherungssensor teilen sich eine Sperrzeit, damit ein Tipp, bei dem das Gesicht
  * gleichzeitig den Sensor verdeckt, nur einmal zählt.
  */
 final class RepCounter implements SensorEventListener {
@@ -28,7 +30,9 @@ final class RepCounter implements SensorEventListener {
     private final Settings settings;
     private final Callback cb;
     private final SensorManager sm;
-    private final Sensor proximity;
+    private final Sensor proximity, accelerometer;
+    private final int counting;
+    private final SitupDetector situps = new SitupDetector();
     private final Vibrator vibrator;
     private ToneGenerator tone;
     private boolean enabled;
@@ -36,17 +40,27 @@ final class RepCounter implements SensorEventListener {
     private long lastRep;
     private boolean soundOn;
 
-    RepCounter(Context c, Settings s, Callback cb) {
+    RepCounter(Context c, Settings s, String ex, Callback cb) {
         this.ctx = c;
         this.settings = s;
         this.cb = cb;
         sm = (SensorManager) c.getSystemService(Context.SENSOR_SERVICE);
         proximity = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+        accelerometer = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        int m = Exercise.counting(ex);
+        counting = m == Exercise.COUNT_MOTION && (accelerometer == null || !s.situpMotion()) ? Exercise.COUNT_HAND : m;
         vibrator = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
         soundOn = s.sound();
     }
 
-    boolean hasSensor() { return proximity != null; }
+    /** Wiederholungen werden von Hand eingetragen. */
+    boolean manual() { return counting == Exercise.COUNT_HAND; }
+
+    /** Kurzer Hinweis auf der Zählfläche. */
+    static String motionHint() { return L.t("Handy an die Brust, Ton abwarten", "Phone on chest, wait for beep"); }
+
+    /** Wiederholungen werden über die Bewegung gezählt. */
+    boolean motion() { return counting == Exercise.COUNT_MOTION; }
 
     boolean isSoundOn() { return soundOn; }
 
@@ -57,6 +71,7 @@ final class RepCounter implements SensorEventListener {
 
     /** Berührungsfläche: zählt beim Aufsetzen (ACTION_DOWN). */
     void attachTouch(View v) {
+        if (counting != Exercise.COUNT_FACE) return; // Hände und Kleidung berühren sonst den Bildschirm
         v.setOnTouchListener(new View.OnTouchListener() {
             @Override public boolean onTouch(View view, MotionEvent e) {
                 if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -73,6 +88,12 @@ final class RepCounter implements SensorEventListener {
         if (tone == null) {
             try { tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 90); } catch (RuntimeException ignored) { tone = null; }
         }
+        if (motion()) {
+            situps.reset();
+            sm.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
+            return;
+        }
+        if (manual()) return;
         int m = settings.countMode();
         if (proximity != null && (m == Settings.MODE_BOTH || m == Settings.MODE_SENSOR)) {
             sm.registerListener(this, proximity, SensorManager.SENSOR_DELAY_GAME);
@@ -84,7 +105,10 @@ final class RepCounter implements SensorEventListener {
         if (tone != null) { tone.release(); tone = null; }
     }
 
-    void setEnabled(boolean e) { enabled = e; }
+    void setEnabled(boolean e) {
+        enabled = e;
+        if (e) situps.reset();
+    }
 
     private void rep() {
         if (!enabled) return;
@@ -106,6 +130,17 @@ final class RepCounter implements SensorEventListener {
     }
 
     @Override public void onSensorChanged(SensorEvent e) {
+        if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+            if (!enabled) return;
+            int r = situps.add(e.values[0], e.values[1], e.values[2], e.timestamp / 1000000L);
+            if (r == SitupDetector.READY) {
+                beep(ToneGenerator.TONE_PROP_ACK, 250);
+                vibrate(80);
+            } else if (r == SitupDetector.REP) {
+                rep();
+            }
+            return;
+        }
         float v = e.values[0];
         float max = proximity.getMaximumRange();
         float th = settings.proxThreshold();

@@ -5,7 +5,7 @@
 <h1 align="center">repz</h1>
 
 <p align="center">
-  <strong>Liegestütz- und Klimmzug-Tracker für Android.</strong>
+  <strong>Liegestütz-, Klimmzug- und Sit-up-Tracker für Android.</strong>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-blue" alt="MIT-Lizenz"></a>
 </p>
 
-Sessions mit 5 Sets und Pausen, Zählen per Nasentipp oder Näherungssensor.
+Sessions mit 5 Sets und Pausen, Zählen per Nasentipp oder Näherungssensor (Liegestütze), per Bewegung (Sit-ups) oder von Hand.
 Paket bleibt `app.liegestuetze` (sonst kein Update über ältere Versionen möglich).
 
 ## Bauen
@@ -48,8 +48,10 @@ Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Rele
 
 ## Annahmen
 - Klimmzug-Niveaus: Liegestütz-Werte x 0,35 (geschätzt, mit ≈ markiert, frei änderbar). Start: Niveau 1-1 (Normal).
+- Sit-up-Niveaus: gleiche Werte wie Liegestütze (geschätzt, mit ≈ markiert). Start: Niveau 1-1 (Normal). Pausen, Vorlagen und Zuwachs wie bei Liegestützen.
+- Sit-ups zählen: Oberkörper über 55° gegenüber der Startlage, dann zurück unter 25°. Gezählt wird beim Ablegen, damit Hinlegen und Aufstehen nicht zählen. Winkel sind Startwerte.
 - Letzter Satz der eingebauten Niveaus ist offen ("mindestens").
-- Kalorien: 0,4 kcal pro Liegestütz, 1 kcal pro Klimmzug.
+- Kalorien: 0,4 kcal pro Liegestütz, 1 kcal pro Klimmzug, 0,3 kcal pro Sit-up.
 - Zählsperre 600 ms, damit Tipp und Sensor nicht doppelt zählen.
 - Erinnerung: Standard 18:00 täglich, entfällt, wenn heute schon trainiert wurde.
 - Daten nur lokal (files/sessions.json, Pegel in SharedPreferences "plans").

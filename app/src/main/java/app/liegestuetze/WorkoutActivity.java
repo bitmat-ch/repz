@@ -29,6 +29,7 @@ import app.liegestuetze.data.Settings;
 /**
  * Das eigentliche Training: Sätze mit Pausentimer dazwischen.
  * Liegestütze: Zählen per Nasentipp und/oder Näherungssensor. Klimmzüge: Eingabe pro Satz.
+ * Sit-ups: Zählen über die Bewegung oder Eingabe pro Satz.
  * Optional geführter Modus mit Tempo-Vorgabe. Zeichnet Zeitstempel jeder Wiederholung auf.
  */
 public class WorkoutActivity extends Activity implements RepCounter.Callback, TempoGuide.Listener {
@@ -78,11 +79,11 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         settings = new Settings(this);
         ex = settings.exercise();
-        manual = Exercise.manual(ex);
         plan = TrainingActivity.currentPlan(this, settings);
         reps = new int[plan.targets.length];
         rec = new SetRecorder();
-        counter = new RepCounter(this, settings, this);
+        counter = new RepCounter(this, settings, ex, this);
+        manual = counter.manual();
         guide = new TempoGuide(handler, counter, this);
 
         LinearLayout root = Ui.vertical(this);
@@ -160,7 +161,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         plusOne = Ui.secondary(this, "+1");
         plusOne.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (phase == COUNTING) { reps[setIndex]++; circle.flash(); render(); }
+                if (phase == COUNTING) { reps[setIndex]++; if (!manual) rec.rep(); circle.flash(); render(); }
             }
         });
         plus15 = Ui.secondary(this, "+15 s");
@@ -202,7 +203,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         guideBtn.setTextColor(on ? Ui.ON_ACCENT : Ui.MUTED);
         guideBtn.setBackground(Ui.rounded(this, on ? Ui.ACCENT : Ui.SURFACE, 22));
         if (on && phase == COUNTING) {
-            if (!guide.running()) guide.start(plan.tempo, Exercise.PULLUP.equals(ex));
+            if (!guide.running()) guide.start(plan.tempo, Exercise.startsAtBottom(ex));
         } else {
             guide.stop();
             guideLabel.setText("");
@@ -220,11 +221,11 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         phase = COUNTING;
         rec.startSet();
         counter.setEnabled(!manual);
-        // Manuelle Eingabe (Klimmzüge): mit dem Zielwert vorbelegen, dann mit -1/+1 korrigieren
+        // Manuelle Eingabe: mit dem Zielwert vorbelegen, dann mit -1/+1 korrigieren
         if (manual && reps[setIndex] == 0) reps[setIndex] = plan.targets[setIndex];
         circle.setProgress(-1);
         circle.setMode(CounterPadView.COUNT);
-        circle.setFooter(manual ? "" : L.t("Nase hier antippen", "Tap with your nose"));
+        circle.setFooter(manual ? "" : counter.motion() ? RepCounter.motionHint() : L.t("Nase hier antippen", "Tap with your nose"));
         render();
         updateGuide();
     }
@@ -311,7 +312,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
             primary.setText(isLastSet() ? L.t("Session beenden", "Finish session")
                     : (manual ? L.t("Set fertig", "Set done") : L.t("Set beenden", "End set")));
             minus.setVisibility(View.VISIBLE);
-            plusOne.setVisibility(manual ? View.VISIBLE : View.GONE);
+            plusOne.setVisibility(manual || counter.motion() ? View.VISIBLE : View.GONE);
             plus15.setVisibility(View.GONE);
         } else if (phase == REST) {
             hint.setText(L.t("Nächstes Set: ", "Next set: ") + plan.targets[setIndex + 1]);

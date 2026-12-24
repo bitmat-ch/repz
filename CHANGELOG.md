@@ -5,6 +5,14 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 
 ## [Unreleased]
 
+### Neu: Sit-ups
+- Dritte Übung neben Push und Pull, mit Sessions, Freiem Set, Max-Check, Leveln, eigenen Plänen, Zielen, Logbuch und Export.
+- Zählen über die Bewegung: Handy flach an die Brust, Bildschirm nach außen, kurz ruhig liegen bis zum Ton. Jede Wiederholung zählt, sobald du wieder liegst. Alternativ von Hand pro Set (Einstellungen › Sit-ups zählen per).
+- Die Übung wählst du auf der Startseite jetzt in einer eigenen Zeile.
+
+### Behoben
+- Die Monats-Heatmap im Logbuch rechnete Kalorien bei Klimmzügen mit dem Wert für Liegestütze.
+
 ## [0.6.0] – Trainingspläne
 
 **Kurz gesagt:** 0.6.0 bringt Trainingspläne. Bis 0.5.0 ging es nur Level für Level nach oben. Jetzt kannst du dir einen Plan auf ein Ziel hin berechnen lassen, mit festen Trainingstagen und Max-Checks, die den Plan unterwegs an deine Form anpassen.
