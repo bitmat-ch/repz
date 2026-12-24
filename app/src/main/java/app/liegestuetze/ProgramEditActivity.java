@@ -112,13 +112,14 @@ public class ProgramEditActivity extends Activity {
         if (!std) {
             // Vorschlag aus Ziel
             c.addView(section(L.t("Vorschlag aus deinem Ziel", "Suggestion from your goal")));
+            String unit = Exercise.timed(ex) ? L.t(", Sekunden)", ", seconds)") : ")";
             LinearLayout r1 = Ui.horizontal(this);
-            r1.addView(Ui.text(this, L.t("Maximum jetzt (am Stück)", "Max now (in a row)"), 16, Ui.TEXT, false), Ui.weight(1));
+            r1.addView(Ui.text(this, L.t("Maximum jetzt (am Stück", "Max now (in a row") + unit, 16, Ui.TEXT, false), Ui.weight(1));
             maxEdit = edit(InputType.TYPE_CLASS_NUMBER);
             r1.addView(maxEdit, new LinearLayout.LayoutParams(Ui.dp(this, 90), ViewGroup.LayoutParams.WRAP_CONTENT));
             c.addView(r1);
             LinearLayout r2 = Ui.horizontal(this);
-            r2.addView(Ui.text(this, L.t("Ziel (am Stück)", "Goal (in a row)"), 16, Ui.TEXT, false), Ui.weight(1));
+            r2.addView(Ui.text(this, L.t("Ziel (am Stück", "Goal (in a row") + unit, 16, Ui.TEXT, false), Ui.weight(1));
             goalEdit = edit(InputType.TYPE_CLASS_NUMBER);
             r2.addView(goalEdit, new LinearLayout.LayoutParams(Ui.dp(this, 90), ViewGroup.LayoutParams.WRAP_CONTENT));
             c.addView(r2, Ui.fillWidth(this, 0, 4));
@@ -253,7 +254,7 @@ public class ProgramEditActivity extends Activity {
                 repeatBox.setChecked(true);
                 if (max <= 0) max = settings.maxReps(ex);
             }
-            if (max <= 0) max = Exercise.PULLUP.equals(ex) ? 5 : 20;
+            if (max <= 0) max = Exercise.PULLUP.equals(ex) ? 5 : Exercise.timed(ex) ? 60 : 20;
             maxEdit.setText(String.valueOf(max));
             if (goal <= 0) goal = suggestedGoal(max);
             goalEdit.setText(String.valueOf(goal));
@@ -274,7 +275,7 @@ public class ProgramEditActivity extends Activity {
     private int suggestedGoal(int max) {
         int g = (int) Math.round(max * 1.5);
         if (g >= 20) g = (int) (Math.ceil(g / 5.0) * 5);
-        return Math.max(max + 2, g);
+        return Math.max(max + 2 * Exercise.step(ex), g);
     }
 
     private Schedule schedule() { return new Schedule(mode, mask, count); }
@@ -380,7 +381,7 @@ public class ProgramEditActivity extends Activity {
         baseMax = max;
         String n = nameEdit.getText().toString().trim();
         if (n.length() == 0 || n.equals(L.t("Mein Plan", "My plan")) || n.startsWith(L.t("Ziel ", "Goal "))) {
-            nameEdit.setText(L.t("Ziel " + g + " am Stück", "Goal " + g + " in a row"));
+            nameEdit.setText(L.t("Ziel " + Exercise.value(ex, g) + " am Stück", "Goal " + Exercise.value(ex, g) + " in a row"));
         }
         genKey = key();
         manualEdits = false;
@@ -407,8 +408,8 @@ public class ProgramEditActivity extends Activity {
             row.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8));
             LinearLayout left = Ui.vertical(this);
             left.addView(Ui.text(this, (i + 1) + ". " + st.kindName(), 15, Ui.TEXT, true));
-            left.addView(Ui.text(this, st.test ? L.t("so viele wie möglich am Stück", "as many as possible in a row")
-                    : st.targetsText() + "  ·  " + Plan.restText(st.rest), 13, Ui.MUTED, false));
+            left.addView(Ui.text(this, st.test ? (Exercise.timed(ex) ? L.t("so lange wie möglich", "as long as possible") : L.t("so viele wie möglich am Stück", "as many as possible in a row"))
+                    : st.targetsText(ex) + "  ·  " + Plan.restText(st.rest), 13, Ui.MUTED, false));
             row.addView(left, Ui.weight(1));
             TextView del = Ui.text(this, "✕", 18, Ui.MUTED, false);
             del.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6));
@@ -433,8 +434,8 @@ public class ProgramEditActivity extends Activity {
         for (Program.Step st : steps) weeks = Math.max(weeks, st.week);
         stepsSum.setText(steps.isEmpty() ? L.t("Noch keine Einheiten. Lass dir oben einen Plan vorschlagen oder füge Sessions hinzu.",
                 "No units yet. Get a suggestion above or add sessions.")
-                : L.t(weeks + " Wochen · " + sessions + " Sessions · " + total + " Wiederholungen geplant",
-                weeks + " weeks · " + sessions + " sessions · " + total + " reps planned"));
+                : L.t(weeks + " Wochen · " + sessions + " Sessions · " + (Exercise.timed(ex) ? Exercise.value(ex, total) : total + " Wiederholungen") + " geplant",
+                weeks + " weeks · " + sessions + " sessions · " + (Exercise.timed(ex) ? Exercise.value(ex, total) : total + " reps") + " planned"));
     }
 
     /** Einheit ändern (idx >= 0) oder neu anlegen (idx = -1). */
@@ -444,9 +445,9 @@ public class ProgramEditActivity extends Activity {
         LinearLayout box = Ui.vertical(this);
         int p = Ui.dp(this, 20);
         box.setPadding(p, p / 2, p, 0);
-        box.addView(Ui.text(this, L.t("Wiederholungen je Set, mit - getrennt", "Reps per set, separated by -"), 14, Ui.MUTED, false));
+        box.addView(Ui.text(this, Exercise.timed(ex) ? L.t("Sekunden je Set, mit - getrennt", "Seconds per set, separated by -") : L.t("Wiederholungen je Set, mit - getrennt", "Reps per set, separated by -"), 14, Ui.MUTED, false));
         final EditText tEdit = edit(InputType.TYPE_CLASS_TEXT);
-        String def = cur != null ? join(cur.targets) : prev != null && !prev.test ? join(prev.targets) : "10-10-8-8-10";
+        String def = cur != null ? join(cur.targets) : prev != null && !prev.test ? join(prev.targets) : Exercise.timed(ex) ? "30-30-25-25-30" : "10-10-8-8-10";
         tEdit.setText(def);
         box.addView(tEdit);
         box.addView(Ui.text(this, L.t("Pause (Sekunden)", "Rest (seconds)"), 14, Ui.MUTED, false), Ui.fillWidth(this, 0, 10));

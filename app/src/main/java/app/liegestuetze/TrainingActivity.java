@@ -126,7 +126,7 @@ public class TrainingActivity extends Activity {
         app.liegestuetze.data.Program prog = Programs.active(this, settings);
         boolean std = prog.standard();
         String day = Programs.dayStatus(this, settings);
-        progName.setText(prog.name + (prog.goal > 0 ? L.t(" · Ziel ", " · goal ") + prog.goal : ""));
+        progName.setText(prog.name + (prog.goal > 0 ? L.t(" · Ziel ", " · goal ") + Exercise.value(ex, prog.goal) : ""));
         progInfo.setText((std ? L.t("Steigt nach jeder geschafften Session eine Stufe", "Moves up a step after each completed session")
                 : Programs.progressText(this, prog)) + "\n" + L.t("Trainingstage: ", "Training days: ") + prog.schedule.describe()
                 + (day.length() > 0 ? "\n" + day : ""));
@@ -134,9 +134,10 @@ public class TrainingActivity extends Activity {
         start.setText(test ? L.t("Max-Check starten", "Start max check") : L.t("Session starten", "Start session"));
         pick.setVisibility(std ? View.VISIBLE : View.GONE);
         planName.setText(test ? L.t("Heute: Max-Check", "Today: max check") : plan.name);
-        planTargets.setText(test ? L.t("Ein Set, so viele saubere Wiederholungen wie möglich. Danach passt sich der Rest des Plans an.",
-                "One set, as many clean reps as possible. The rest of the plan adapts afterwards.") : L.t("Ziel: ", "Goal: ") + plan.targetsText() + "  (" + plan.total() + ")  ·  " + L.t("Pause ", "Rest ") + Plan.restText(plan.restSeconds)
-                + (settings.guided() ? "  ·  Tempo " + plan.tempoText() : ""));
+        planTargets.setText(test && Exercise.timed(ex) ? L.t("Ein Plank, so lange wie möglich. Danach passt sich der Rest des Plans an.",
+                "One plank, as long as you can. The rest of the plan adapts afterwards.") : test ? L.t("Ein Set, so viele saubere Wiederholungen wie möglich. Danach passt sich der Rest des Plans an.",
+                "One set, as many clean reps as possible. The rest of the plan adapts afterwards.") : L.t("Ziel: ", "Goal: ") + plan.targetsText() + "  (" + Exercise.value(ex, plan.total()) + ")  ·  " + L.t("Pause ", "Rest ") + Plan.restText(plan.restSeconds)
+                + (settings.guided() && !Exercise.timed(ex) ? "  ·  Tempo " + plan.tempoText() : ""));
 
         dots.removeAllViews();
         boolean b = plan.builtin();
@@ -179,9 +180,9 @@ public class TrainingActivity extends Activity {
         } else {
             StringBuilder sb = new StringBuilder();
             for (int v : last.sets) sb.append(v).append(' ');
-            today.setText(sb.toString().trim());
+            today.setText(sb.toString().trim() + Exercise.suffix(ex));
         }
-        todayTotal.setText(String.valueOf(sum));
+        todayTotal.setText(Exercise.value(ex, sum));
         String n = "";
         if (plan.estimated) n = L.t("Die Zielwerte dieses Levels sind geschätzt. Du kannst sie unter „Level wählen“ anpassen.", "This level's targets are estimated. You can adjust them under “Choose level”.");
         else if (plan.modified) n = L.t("Von dir angepasstes Level.", "Level modified by you.");

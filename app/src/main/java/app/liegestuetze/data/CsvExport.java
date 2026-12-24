@@ -32,6 +32,7 @@ public final class CsvExport {
                 : "Datum;Uhrzeit;Übung;Art;Pegel;Gesamt;Ziel gesamt;Ziel erreicht;Dauer (s);Aktiv (s)");
         for (int i = 1; i <= maxSets; i++) sb.append(en ? ";Set " : ";Satz ").append(i);
         for (int i = 1; i <= maxSets; i++) sb.append(en ? ";Target set " : ";Ziel Satz ").append(i);
+        sb.append(en ? ";Unit" : ";Einheit");
         sb.append("\r\n");
         for (Session s : list) {
             Date d = new Date(s.startedAt);
@@ -50,9 +51,14 @@ public final class CsvExport {
                     .append(s.activeMs() > 0 ? sec(s.activeMs()) : "");
             for (int i = 0; i < maxSets; i++) sb.append(';').append(i < s.sets.length ? String.valueOf(s.sets[i]) : "");
             for (int i = 0; i < maxSets; i++) sb.append(';').append(i < s.targets.length ? String.valueOf(s.targets[i]) : "");
-            sb.append("\r\n");
+            sb.append(';').append(unit(s)).append("\r\n");
         }
         return sb.toString();
+    }
+
+    /** Einheit der Werte: Wiederholungen oder Sekunden. */
+    private static String unit(Session s) {
+        return Exercise.timed(s.exercise) ? "s" : app.liegestuetze.L.t("Wdh.", "reps");
     }
 
     static String typeName(Session s) {
@@ -91,9 +97,9 @@ public final class CsvExport {
         SimpleDateFormat time = new SimpleDateFormat("HH:mm:ss.SSS", Locale.GERMANY);
         StringBuilder sb = new StringBuilder("\uFEFF");
         sb.append(en ? "Session ID;Date;Time;Exercise;Type;Level;Set;Set target;Set reps;Rep in set;Rep in session;"
-                + "Rep duration (s);Since set start (s);Set duration (s);Rest before set (s);Session duration (s)"
+                + "Rep duration (s);Since set start (s);Set duration (s);Rest before set (s);Session duration (s);Unit"
                 : "Session-ID;Datum;Uhrzeit;Übung;Art;Pegel;Satz;Satzziel;Wdh. im Satz gesamt;Wdh. im Satz;Wdh. in Session;"
-                + "Dauer Wdh. (s);Seit Satzbeginn (s);Satzdauer (s);Pause vor Satz (s);Sessiondauer (s)");
+                + "Dauer Wdh. (s);Seit Satzbeginn (s);Satzdauer (s);Pause vor Satz (s);Sessiondauer (s);Einheit");
         sb.append("\r\n");
         for (Session s : list) {
             String plan = esc(planName(store, s));
@@ -114,7 +120,7 @@ public final class CsvExport {
                             .append(Exercise.name(s.exercise)).append(';').append(typeName(s)).append(';').append(plan).append(';')
                             .append(i + 1).append(';').append(target).append(';').append(s.sets[i]).append(";;;;;")
                             .append(setDur).append(';').append(rest).append(';')
-                            .append(s.durationMs() > 0 ? sec(s.durationMs()) : "").append("\r\n");
+                            .append(s.durationMs() > 0 ? sec(s.durationMs()) : "").append(';').append(unit(s)).append("\r\n");
                     continue;
                 }
                 long prev = start;
@@ -128,7 +134,7 @@ public final class CsvExport {
                             .append(prev > 0 && t > prev ? sec(t - prev) : "").append(';')
                             .append(start > 0 && t > start ? sec(t - start) : "").append(';')
                             .append(setDur).append(';').append(k == 0 ? rest : "").append(';')
-                            .append(s.durationMs() > 0 ? sec(s.durationMs()) : "").append("\r\n");
+                            .append(s.durationMs() > 0 ? sec(s.durationMs()) : "").append(';').append(unit(s)).append("\r\n");
                     prev = t;
                 }
             }

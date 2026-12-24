@@ -16,7 +16,7 @@ public final class Session {
     public final String planId;      // z.B. "4-1-H", null bei PRAXIS
     /** Name des Levels bzw. der Plan-Einheit zum Zeitpunkt der Session (seit 0.6.0, sonst null). */
     public String planName;
-    public final int[] sets;         // tatsächlich geschaffte Wiederholungen je Satz
+    public final int[] sets;         // tatsächlich geschaffte Wiederholungen (Planks: Sekunden) je Satz
     public final int[] targets;      // Zielwerte je Satz (leer bei PRAXIS)
     public final String exercise;    // siehe Exercise.all()
     // Metriken (ab 0.4; bei älteren Daten 0 bzw. leer)
@@ -57,8 +57,9 @@ public final class Session {
     /** Dauer der Session in ms (Beginn bis Ende, inkl. Pausen), 0 = unbekannt. */
     public long durationMs() { return endedAt > startedAt ? endedAt - startedAt : 0; }
 
-    /** Aktive Zeit in ms: Summe der Satzdauern. */
+    /** Aktive Zeit in ms: Summe der Satzdauern, bei Planks die gehaltene (ggf. korrigierte) Zeit. */
     public long activeMs() {
+        if (Exercise.timed(exercise)) return total() * 1000L;
         long t = 0;
         for (int i = 0; i < Math.min(setStart.length, setEnd.length); i++) if (setEnd[i] > setStart[i]) t += setEnd[i] - setStart[i];
         return t;

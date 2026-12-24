@@ -50,7 +50,7 @@ public final class Program {
             return t;
         }
 
-        public String targetsText() {
+        public String targetsText(String exercise) {
             if (test) return L.t("Max-Check", "Max check");
             StringBuilder b = new StringBuilder();
             for (int i = 0; i < targets.length; i++) {
@@ -58,7 +58,7 @@ public final class Program {
                 b.append(targets[i]);
             }
             if (open && targets.length > 0) b.append('+');
-            return b.toString();
+            return b.append(Exercise.suffix(exercise)).toString();
         }
 
         public String kindName() {
@@ -85,12 +85,12 @@ public final class Program {
                     o.optBoolean("test", false), o.optInt("kind", -1), o.optInt("expect", 0));
         }
 
-        public Step scaled(double f) {
+        public Step scaled(double f, String exercise) {
             if (f == 1.0) return this;
             int e = expect > 0 ? Math.max(1, (int) Math.round(expect * f)) : 0;
             if (test) return new Step(week, targets, rest, open, true, kind, e);
             int[] t = new int[targets.length];
-            for (int i = 0; i < t.length; i++) t[i] = Math.max(1, (int) Math.round(targets[i] * f));
+            for (int i = 0; i < t.length; i++) t[i] = Exercise.round(exercise, targets[i] * f);
             return new Step(week, t, rest, open, false, kind, e);
         }
     }
@@ -100,7 +100,7 @@ public final class Program {
     public final String name;
     public final Schedule schedule;
     public final List<Step> steps;
-    /** Ziel: Wiederholungen am Stück (0 = keins). */
+    /** Ziel: Wiederholungen bzw. Sekunden am Stück (0 = keins). */
     public final int goal;
     /** Maximum, auf dem der Plan berechnet wurde (0 = unbekannt). */
     public final int baseMax;

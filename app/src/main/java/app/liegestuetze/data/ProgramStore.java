@@ -149,7 +149,7 @@ public final class ProgramStore {
         boolean onTest = pos < p.steps.size() && p.steps.get(pos).test;
         int from = onTest ? pos + 1 : pos;
         List<Program.Step> st = new ArrayList<Program.Step>(p.steps);
-        for (int i = from; i < st.size(); i++) st.set(i, st.get(i).scaled(f));
+        for (int i = from; i < st.size(); i++) st.set(i, st.get(i).scaled(f, p.exercise));
         // Das gemessene Maximum ist die neue Basis, damit ein zweiter Max-Check mit gleichem Wert nichts mehr ändert.
         save(p.with(p.name, p.schedule, st, p.goal, count, p.repeatOnFail));
         if (onTest) setPosition(p, pos + 1);

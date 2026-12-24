@@ -194,10 +194,10 @@ public class MainActivity extends Activity {
         int today = Stats.pushupsToday(sessions, now);
         Plan plan = TrainingActivity.currentPlan(this, settings);
         int target = dailyTarget(ex, sessions, plan);
-        ring.set(target > 0 ? today / (float) target : 0f, String.valueOf(today));
-        todayLine.setText(today + L.t(" von ", " of ") + target);
-        statsLine.setText(L.t("Peak ", "Peak ") + st.recordPerDay + "  ·  Ø " + st.averagePerDay + L.t(" pro Tag", " per day"));
-        totalLine.setText(L.t("Gesamt ", "Total ") + String.format(L.locale(), "%,d", st.total) + " " + Exercise.name(ex));
+        ring.set(target > 0 ? today / (float) target : 0f, Exercise.timed(ex) ? Exercise.clock(today) : String.valueOf(today));
+        todayLine.setText(Exercise.value(ex, today) + L.t(" von ", " of ") + Exercise.value(ex, target));
+        statsLine.setText(L.t("Peak ", "Peak ") + Exercise.value(ex, st.recordPerDay) + "  ·  Ø " + Exercise.value(ex, st.averagePerDay) + L.t(" pro Tag", " per day"));
+        totalLine.setText(L.t("Gesamt ", "Total ") + (Exercise.timed(ex) ? Exercise.amount(ex, st.total) : String.format(L.locale(), "%,d", st.total) + " " + Exercise.name(ex)));
 
         String day = Programs.dayStatus(this, settings);
         startSub.setText((Programs.testDue(this, settings) ? L.t("Max-Check laut Plan", "Max check due")
@@ -205,10 +205,10 @@ public class MainActivity extends Activity {
         app.liegestuetze.data.Program prog = Programs.active(this, settings);
         tileLevelSub.setText(prog.standard() ? L.t("Level ", "Level ") + plan.name.replace("Level ", "") : prog.name);
         int max = settings.maxReps(ex);
-        tileMaxSub.setText(max > 0 ? L.t("zuletzt ", "last ") + max : L.t("noch keiner", "none yet"));
+        tileMaxSub.setText(max > 0 ? L.t("zuletzt ", "last ") + Exercise.value(ex, max) : L.t("noch keiner", "none yet"));
         Calendar c = Calendar.getInstance();
         float month = Stats.sum(Stats.monthStacked(sessions, c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, 1f));
-        tileLogSub.setText(Stats.fmt(month) + L.t(" diesen Monat", " this month"));
+        tileLogSub.setText(Exercise.value(ex, Math.round(month)) + L.t(" diesen Monat", " this month"));
 
         renderWeek(sessions);
         renderGoals(ex, sessions);
@@ -289,39 +289,41 @@ public class MainActivity extends Activity {
         goalView.setTextColor(Ui.TEXT);
         java.time.LocalDate today = java.time.LocalDate.now();
         StringBuilder b = new StringBuilder();
-        if (mg > 0) b.append(goalLine(L.t("Monatsziel", "Month goal"), Goals.month(s, mg, today)));
+        if (mg > 0) b.append(goalLine(ex, L.t("Monatsziel", "Month goal"), Goals.month(s, mg, today)));
         if (yg > 0) {
             if (b.length() > 0) b.append("\n");
-            b.append(goalLine(L.t("Jahresziel", "Year goal"), Goals.year(s, yg, today)));
+            b.append(goalLine(ex, L.t("Jahresziel", "Year goal"), Goals.year(s, yg, today)));
         }
         goalView.setText(b.toString());
     }
 
-    private String goalLine(String label, Goals.Progress p) {
-        String line = label + ": " + p.done + " / " + p.goal + " (" + p.percent() + " %)";
+    private String goalLine(String ex, String label, Goals.Progress p) {
+        String line = label + ": " + Exercise.value(ex, p.done) + " / " + Exercise.value(ex, p.goal) + " (" + p.percent() + " %)";
         if (p.done >= p.goal) return line + L.t("  ✓ erreicht", "  ✓ reached");
         int d = p.delta();
-        return line + "\n" + L.t("noch ", "") + p.perDay + L.t(" pro Tag", " per day to go") + "  ·  "
-                + (d >= 0 ? "+" + d + L.t(" vor Plan", " ahead") : d + L.t(" hinter Plan", " behind"));
+        return line + "\n" + L.t("noch ", "") + Exercise.value(ex, p.perDay) + L.t(" pro Tag", " per day to go") + "  ·  "
+                + (d >= 0 ? "+" + Exercise.value(ex, d) + L.t(" vor Plan", " ahead") : "−" + Exercise.value(ex, -d) + L.t(" hinter Plan", " behind"));
     }
 
     private void editGoals() {
         final String ex = settings.exercise();
+        final int per = Exercise.timed(ex) ? 60 : 1; // Planks: Eingabe in Minuten
+        final String none = per > 1 ? L.t(" in Minuten (0 = keins)", " in minutes (0 = none)") : L.t(" (0 = keins)", " (0 = none)");
         LinearLayout box = Ui.vertical(this);
         int p = Ui.dp(this, 20);
         box.setPadding(p, p / 2, p, 0);
-        final android.widget.EditText month = number(settings.monthGoal(ex));
-        final android.widget.EditText year = number(settings.yearGoal(ex));
-        box.addView(Ui.text(this, L.t("Monatsziel (0 = keins)", "Monthly goal (0 = none)"), 14, Ui.MUTED, false));
+        final android.widget.EditText month = number(settings.monthGoal(ex) / per);
+        final android.widget.EditText year = number(settings.yearGoal(ex) / per);
+        box.addView(Ui.text(this, L.t("Monatsziel", "Monthly goal") + none, 14, Ui.MUTED, false));
         box.addView(month);
-        box.addView(Ui.text(this, L.t("Jahresziel (0 = keins)", "Yearly goal (0 = none)"), 14, Ui.MUTED, false));
+        box.addView(Ui.text(this, L.t("Jahresziel", "Yearly goal") + none, 14, Ui.MUTED, false));
         box.addView(year);
         new android.app.AlertDialog.Builder(this)
                 .setTitle(L.t("Ziele: ", "Goals: ") + Exercise.name(ex))
                 .setView(box)
                 .setPositiveButton(L.t("Speichern", "Save"), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int w) {
-                        settings.setGoals(ex, parse(month), parse(year));
+                        settings.setGoals(ex, Math.min(1000000, parse(month)) * per, Math.min(1000000, parse(year)) * per);
                         refresh();
                     }
                 })

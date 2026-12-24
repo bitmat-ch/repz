@@ -18,7 +18,8 @@ import app.liegestuetze.data.Settings;
 
 /**
  * Zählt Wiederholungen: Liegestütze über Berührung (Nasentipp) und/oder den Näherungssensor,
- * Sit-ups über die Bewegung ({@link SitupDetector}). Klimmzüge werden von Hand eingetragen.
+ * Sit-ups über die Bewegung ({@link SitupDetector}). Klimmzüge werden von Hand eingetragen,
+ * Planks misst {@link HoldTimer}; hier kommen dann nur Ton und Vibration her.
  * Berührung und Näherungssensor teilen sich eine Sperrzeit, damit ein Tipp, bei dem das Gesicht
  * gleichzeitig den Sensor verdeckt, nur einmal zählt.
  */
@@ -93,7 +94,7 @@ final class RepCounter implements SensorEventListener {
             sm.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME);
             return;
         }
-        if (manual()) return;
+        if (manual() || counting == Exercise.COUNT_TIME) return;
         int m = settings.countMode();
         if (proximity != null && (m == Settings.MODE_BOTH || m == Settings.MODE_SENSOR)) {
             sm.registerListener(this, proximity, SensorManager.SENSOR_DELAY_GAME);
