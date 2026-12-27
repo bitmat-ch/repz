@@ -28,7 +28,8 @@ import app.liegestuetze.stats.StatsActivity;
 /** Startseite: heute (Ring), Peak/Ø/Gesamt, Ziele, Woche, Session starten und Kacheln. */
 public class MainActivity extends Activity {
     private Settings settings;
-    private TextView tabPush, tabPull, bell, todayLine, statsLine, totalLine, goalView, startSub;
+    private TextView[] tabs;
+    private TextView bell, todayLine, statsLine, totalLine, goalView, startSub;
     private TextView tileLogSub, tileLevelSub, tileMaxSub;
     private RingView ring;
     private LinearLayout week;
@@ -45,15 +46,9 @@ public class MainActivity extends Activity {
         root.setPadding(pad, Ui.dp(this, 18), pad, Ui.dp(this, 24));
         scroll.addView(root);
 
-        // Kopf: Name, Push/Pull, Erinnerung, Einstellungen
+        // Kopf: Name, Erinnerung, Einstellungen
         LinearLayout top = Ui.horizontal(this);
         top.addView(Ui.title(this, "repz", 24, Ui.TEXT), Ui.weight(1));
-        LinearLayout pills = Ui.pillGroup(this);
-        tabPush = exerciseTab(Exercise.PUSHUP, "Push");
-        tabPull = exerciseTab(Exercise.PULLUP, "Pull");
-        pills.addView(tabPush, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40)));
-        pills.addView(tabPull, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40)));
-        top.addView(pills);
         bell = Ui.roundButton(this, "◔", L.t("Erinnerung", "Reminder"));
         bell.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -71,6 +66,16 @@ public class MainActivity extends Activity {
         glp.leftMargin = Ui.dp(this, 6);
         top.addView(gear, glp);
         root.addView(top);
+
+        // Übung
+        LinearLayout pills = Ui.pillGroup(this);
+        String[] all = Exercise.all();
+        tabs = new TextView[all.length];
+        for (int i = 0; i < all.length; i++) {
+            tabs[i] = exerciseTab(all[i]);
+            pills.addView(tabs[i], new LinearLayout.LayoutParams(0, Ui.dp(this, 40), 1));
+        }
+        root.addView(pills, Ui.fillWidth(this, 0, 14));
 
         // Heute: Ring und Kennzahlen
         LinearLayout hero = Ui.card(this);
@@ -168,8 +173,8 @@ public class MainActivity extends Activity {
         };
     }
 
-    private TextView exerciseTab(final String ex, String label) {
-        TextView t = Ui.pill(this, label);
+    private TextView exerciseTab(final String ex) {
+        TextView t = Ui.pill(this, Exercise.shortName(ex));
         t.setContentDescription(Exercise.name(ex));
         t.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { settings.setExercise(ex); refresh(); }
@@ -179,9 +184,8 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         String ex = settings.exercise();
-        boolean push = Exercise.PUSHUP.equals(ex);
-        Ui.stylePill(this, tabPush, push);
-        Ui.stylePill(this, tabPull, !push);
+        String[] all = Exercise.all();
+        for (int i = 0; i < all.length; i++) Ui.stylePill(this, tabs[i], all[i].equals(ex));
         bell.setAlpha(ReminderSettings.load(this).enabled ? 1f : 0.45f);
 
         List<Session> sessions = Exercise.filter(SessionRepository.get(this).getSessions(), ex);

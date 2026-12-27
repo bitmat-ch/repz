@@ -20,7 +20,7 @@ import app.liegestuetze.L;
  * - Jede 4. Woche leichter (ca. 70 % Volumen) zur Erholung, danach Max-Check.
  *
  * ANNAHME (Schätzung, keine Studienwerte): Zuwachs des Maximums pro Woche bei 3 Trainingstagen
- * 10 % (Max unter 15), 8 % (unter 30), 6 % (unter 50), 4 % darüber; Klimmzüge × 0,75;
+ * 10 % (Max unter 15), 8 % (unter 30), 6 % (unter 50), 4 % darüber; Klimmzüge × 0,75, Sit-ups wie Liegestütze;
  * 1-2 Tage × 0,7, 4 Tage × 1,1, 5+ Tage × 1,2. Max-Checks im Plan passen den Rest an.
  */
 public final class ProgramGenerator {

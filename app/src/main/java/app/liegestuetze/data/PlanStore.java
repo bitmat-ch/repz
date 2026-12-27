@@ -45,6 +45,9 @@ public final class PlanStore {
             {20, 17, 15, 14, 42}, {23, 20, 20, 16, 50}, {27, 23, 23, 20, 56},
     };
 
+    /** ANNAHME: Sit-up-Niveaus = Liegestütz-Niveaus x 1,0. Geschätzt, frei änderbar. */
+    private static final double SITUP_FACTOR = 1.0;
+
     /** ANNAHME: Klimmzug-Niveaus = Liegestütz-Niveaus x 0,35 (mind. 1). Geschätzt, frei änderbar. */
     private static final double PULLUP_FACTOR = 0.35;
 
@@ -68,7 +71,7 @@ public final class PlanStore {
 
     public static int restForStep(int step) { return step == 1 ? 60 : step == 2 ? 90 : 120; }
 
-    private static String prefix(String ex) { return Exercise.PULLUP.equals(ex) ? "Z:" : "P:"; }
+    private static String prefix(String ex) { return Exercise.PULLUP.equals(ex) ? "Z:" : Exercise.SITUP.equals(ex) ? "S:" : "P:"; }
 
     public static String builtinId(String ex, int level, int step, int diff) {
         return prefix(ex) + level + "-" + step + "-" + Plan.DIFF_KEY[diff];
@@ -76,18 +79,19 @@ public final class PlanStore {
 
     private static List<Plan> builtins(String ex) {
         List<Plan> list = new ArrayList<Plan>();
+        double factor = Exercise.PULLUP.equals(ex) ? PULLUP_FACTOR : Exercise.SITUP.equals(ex) ? SITUP_FACTOR : 1.0;
+        boolean estimated = !Exercise.PUSHUP.equals(ex);
         int i = 0;
         for (int l = 1; l <= LEVELS; l++) {
             for (int s = 1; s <= 3; s++) {
                 for (int d = 0; d < 3; d++) {
                     int[] src = PUSHUP_LEVELS[i++];
                     int[] t = new int[src.length];
-                    boolean pull = Exercise.PULLUP.equals(ex);
                     for (int k = 0; k < t.length; k++) {
-                        t[k] = pull ? Math.max(1, (int) Math.round(src[k] * PULLUP_FACTOR)) : src[k];
+                        t[k] = Math.max(1, (int) Math.round(src[k] * factor));
                     }
                     String name = "Level " + l + "." + s + " \u00b7 " + Plan.diffName(d);
-                    list.add(new Plan(builtinId(ex, l, s, d), ex, name, t, restForStep(s), true, l, s, d, pull, false));
+                    list.add(new Plan(builtinId(ex, l, s, d), ex, name, t, restForStep(s), true, l, s, d, estimated, false));
                 }
             }
         }

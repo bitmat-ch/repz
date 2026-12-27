@@ -18,9 +18,6 @@ public final class FitWriter {
     private static final int MSG_FILE_ID = 0, MSG_SESSION = 18, MSG_LAP = 19, MSG_EVENT = 21,
             MSG_ACTIVITY = 34, MSG_SET = 225;
 
-    // exercise_category aus dem FIT-Profil
-    private static final int CAT_PULL_UP = 21, CAT_PUSH_UP = 22;
-
     private final ByteArrayOutputStream data = new ByteArrayOutputStream();
 
     private static long fitTime(long epochMillis) { return epochMillis / 1000L - FIT_EPOCH_OFFSET; }
@@ -50,7 +47,7 @@ public final class FitWriter {
         long end = s.endedAt > start ? s.endedAt : start + estimateMs(s);
         long elapsedMs = end - start;
         long activeMs = s.activeMs() > 0 ? s.activeMs() : elapsedMs;
-        int category = Exercise.PULLUP.equals(s.exercise) ? CAT_PULL_UP : CAT_PUSH_UP;
+        int category = Exercise.fitCategory(s.exercise);
         int kcal = Math.round(s.total() * Exercise.kcal(s.exercise));
 
         // file_id
@@ -148,7 +145,7 @@ public final class FitWriter {
 
     public static String fileName(Session s) {
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US);
-        String ex = Exercise.PULLUP.equals(s.exercise) ? "pullups" : "pushups";
+        String ex = Exercise.fileKey(s.exercise);
         return f.format(new java.util.Date(s.startedAt)) + "-" + ex + "-" + s.type.toLowerCase(java.util.Locale.US) + ".fit";
     }
 

@@ -18,7 +18,7 @@ public final class Session {
     public String planName;
     public final int[] sets;         // tatsächlich geschaffte Wiederholungen je Satz
     public final int[] targets;      // Zielwerte je Satz (leer bei PRAXIS)
-    public final String exercise;    // Exercise.PUSHUP | Exercise.PULLUP
+    public final String exercise;    // siehe Exercise.all()
     // Metriken (ab 0.4; bei älteren Daten 0 bzw. leer)
     public final long endedAt;       // epoch millis, 0 = unbekannt
     public final long[] setStart;    // Beginn je Satz (epoch millis)

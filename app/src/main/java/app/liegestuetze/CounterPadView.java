@@ -88,7 +88,10 @@ public class CounterPadView extends View {
         if (footer.length() > 0) {
             foot.setColor(Ui.TEXT);
             float fy = h - 28 * d;
+            float size = foot.getTextSize(), tw = foot.measureText(footer), room = w - 24 * d;
+            if (tw > room) foot.setTextSize(size * room / tw); // lange Hinweise bzw. große Schrift
             c.drawText(footer, w / 2f, fy, foot);
+            foot.setTextSize(size);
             float cy = fy - 40 * d, cx = w / 2f;
             ring.setColor(Ui.ACCENT_TEXT);
             c.drawCircle(cx, cy, 4 * d, ring);

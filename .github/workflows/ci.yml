@@ -23,6 +23,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Test the sit-up detection
+        run: |
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/test" app/src/main/java/app/liegestuetze/SitupDetector.java \
+            app/src/test/java/app/liegestuetze/SitupDetectorTest.java
+          java -cp "$RUNNER_TEMP/test" app.liegestuetze.SitupDetectorTest
       - name: Install Android build tools
         run: bash .github/scripts/setup-android-tools.sh
       - name: Create a throwaway signing key

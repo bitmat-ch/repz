@@ -17,6 +17,10 @@ public final class Settings {
     public int countMode() { return p.getInt("countMode", MODE_BOTH); }
     public void setCountMode(int m) { p.edit().putInt("countMode", m).apply(); }
 
+    /** Sit-ups über die Bewegung zählen (sonst Eingabe von Hand). */
+    public boolean situpMotion() { return p.getBoolean("situpMotion", true); }
+    public void setSitupMotion(boolean b) { p.edit().putBoolean("situpMotion", b).apply(); }
+
     public boolean sound() { return p.getBoolean("sound", true); }
     public void setSound(boolean b) { p.edit().putBoolean("sound", b).apply(); }
 
@@ -30,10 +34,10 @@ public final class Settings {
     public String exercise() { return p.getString("exercise", Exercise.PUSHUP); }
     public void setExercise(String ex) { p.edit().putString("exercise", ex).apply(); }
 
-    /** Aktueller Pegel je Übung. Standard: Niveau 4-1 (Hart) bei Liegestützen, 1-1 (Normal) bei Klimmzügen. */
+    /** Aktueller Pegel je Übung. Standard: Niveau 4-1 (Hart) bei Liegestützen, 1-1 (Normal) bei Klimmzügen und Sit-ups. */
     public String planId(String ex) {
         String def;
-        if (Exercise.PULLUP.equals(ex)) {
+        if (!Exercise.PUSHUP.equals(ex)) {
             def = PlanStore.builtinId(ex, 1, 1, 1);
         } else {
             def = PlanStore.builtinId(ex, 4, 1, 2);
