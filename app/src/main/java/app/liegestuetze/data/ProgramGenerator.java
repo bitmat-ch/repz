@@ -21,6 +21,7 @@ import app.liegestuetze.L;
  *
  * ANNAHME (Schätzung, keine Studienwerte): Zuwachs des Maximums pro Woche bei 3 Trainingstagen
  * 10 % (Max unter 15), 8 % (unter 30), 6 % (unter 50), 4 % darüber; Klimmzüge × 0,75, Sit-ups wie Liegestütze;
+ * Planks mit den Grenzen 45, 90 und 150 s, mindestens +5 s pro Woche, auf 5 s gerundet;
  * 1-2 Tage × 0,7, 4 Tage × 1,1, 5+ Tage × 1,2. Max-Checks im Plan passen den Rest an.
  */
 public final class ProgramGenerator {
@@ -46,13 +47,17 @@ public final class ProgramGenerator {
 
     /** Geschätzter Zuwachs des Maximums pro Woche. */
     public static double weeklyGain(int max, String exercise, int perWeek) {
-        double r = max < 15 ? 0.10 : max < 30 ? 0.08 : max < 50 ? 0.06 : 0.04;
+        double m = Exercise.timed(exercise) ? max / 3.0 : max; // 3 s Plank ≈ 1 Liegestütz
+        double r = m < 15 ? 0.10 : m < 30 ? 0.08 : m < 50 ? 0.06 : 0.04;
         if (Exercise.PULLUP.equals(exercise)) r *= 0.75;
         if (perWeek <= 2) r *= 0.7;
         else if (perWeek == 4) r *= 1.1;
         else if (perWeek >= 5) r *= 1.2;
         return r;
     }
+
+    /** Mindestzuwachs des Maximums pro Woche. */
+    private static double minGain(String exercise) { return Exercise.PULLUP.equals(exercise) ? 0.34 : Exercise.step(exercise); }
 
     /** Geschätzte Wochen bis zum Ziel, ohne Obergrenze (inkl. leichter Wochen). */
     public static int weeksToGoal(int max, int goal, String exercise, int perWeek) {
@@ -62,8 +67,8 @@ public final class ProgramGenerator {
         int build = 0;
         double e = max;
         while (e < goal && build < 400) {
-            // mindestens eine Wiederholung pro Woche mehr, sonst dauern kleine Maxima ewig
-            e = Math.max(e * (1 + r), e + (Exercise.PULLUP.equals(exercise) ? 0.34 : 1));
+            // mindestens eine Wiederholung (Planks: 5 s) pro Woche mehr, sonst dauern kleine Maxima ewig
+            e = Math.max(e * (1 + r), e + minGain(exercise));
             build++;
         }
         return build + build / 3; // nach je 3 Aufbauwochen eine leichtere Woche
@@ -91,8 +96,7 @@ public final class ProgramGenerator {
         int[] rot = rotation(perWeek);
         // Bei 5+ Tagen pro Woche etwas weniger Volumen je Session.
         double vol = perWeek >= 5 ? 0.85 : 1.0;
-        boolean pull = Exercise.PULLUP.equals(exercise);
-        double minStep = pull ? 0.34 : 1;
+        double minStep = minGain(exercise);
 
         List<Program.Step> steps = new ArrayList<Program.Step>();
         double e = max;
@@ -114,7 +118,7 @@ public final class ProgramGenerator {
                 int base = Math.max(1, (int) Math.round(cur * vol));
                 Presets.Result pr = Presets.build(kind, base, exercise);
                 int[] t = pr.targets.clone();
-                if (f != 1.0) for (int k = 0; k < t.length; k++) t[k] = Math.max(1, (int) Math.round(t[k] * f));
+                if (f != 1.0) for (int k = 0; k < t.length; k++) t[k] = Exercise.round(exercise, t[k] * f);
                 steps.add(new Program.Step(w, t, pr.rest, pr.open && !light, false, kind, (int) Math.round(cur)));
             }
             e = endE;

@@ -5,7 +5,7 @@
 <h1 align="center">repz</h1>
 
 <p align="center">
-  <strong>Liegestütz-, Klimmzug- und Sit-up-Tracker für Android.</strong>
+  <strong>Liegestütz-, Klimmzug-, Sit-up- und Plank-Tracker für Android.</strong>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-blue" alt="MIT-Lizenz"></a>
 </p>
 
-Sessions mit 5 Sets und Pausen, Zählen per Nasentipp oder Näherungssensor (Liegestütze), per Bewegung (Sit-ups) oder von Hand.
+Sessions mit 5 Sets und Pausen, Zählen per Nasentipp oder Näherungssensor (Liegestütze), per Bewegung (Sit-ups) oder von Hand. Planks nach Zeit.
 Paket bleibt `app.liegestuetze` (sonst kein Update über ältere Versionen möglich).
 
 ## Bauen
@@ -41,6 +41,11 @@ Releases baut GitHub Actions (`.github/workflows/release.yml`), nicht der eigene
 Signiert wird mit demselben `release.jks`, hinterlegt als Repository-Secrets `KEYSTORE_BASE64` (Keystore, base64) und `KS_PASS`.
 Jeder Pull Request wird zusätzlich gebaut (`ci.yml`, mit Wegwerf-Schlüssel), damit ein kaputter Build vor dem Release auffällt.
 
+### Pull Request auf dem Handy testen
+Der CI-Lauf eines Pull Requests stellt unter „Artifacts“ 7 Tage lang `repz-test-pr<Nummer>` bereit (ZIP mit APK, GitHub-Login nötig).
+„repz Test“ hat eine eigene App-ID (`app.liegestuetze.test`) und eigene Daten und lässt sich neben repz installieren.
+Vor einer neueren Testversion die alte deinstallieren, der Schlüssel wechselt mit jedem Lauf.
+
 Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Releases](../../releases).
 
 ## Lizenz
@@ -49,9 +54,10 @@ Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Rele
 ## Annahmen
 - Klimmzug-Niveaus: Liegestütz-Werte x 0,35 (geschätzt, mit ≈ markiert, frei änderbar). Start: Niveau 1-1 (Normal).
 - Sit-up-Niveaus: gleiche Werte wie Liegestütze (geschätzt, mit ≈ markiert). Start: Niveau 1-1 (Normal). Pausen, Vorlagen und Zuwachs wie bei Liegestützen.
+- Planks: Werte sind Sekunden. Niveaus = Liegestütz-Werte × 3 s, auf 5 s gerundet, mind. 10 s (geschätzt). Zuwachs im Plan mit den Grenzen 45, 90 und 150 s, mindestens +5 s pro Woche. 5 s Countdown vor jedem Set.
 - Sit-ups zählen: Oberkörper über 55° gegenüber der Startlage, dann zurück unter 25°. Gezählt wird beim Ablegen, damit Hinlegen und Aufstehen nicht zählen. Dauert es vom Aufrichten bis zum Ablegen über 5 s (im geführten Modus länger als das Tempo), oder wird das Set innerhalb von 5 s nach dem Ablegen beendet, ohne das Handy wieder anzuheben, war es das Handy und zählt nicht. Winkel und Zeiten sind Startwerte.
 - Letzter Satz der eingebauten Niveaus ist offen ("mindestens").
-- Kalorien: 0,4 kcal pro Liegestütz, 1 kcal pro Klimmzug, 0,3 kcal pro Sit-up.
+- Kalorien: 0,4 kcal pro Liegestütz, 1 kcal pro Klimmzug, 0,3 kcal pro Sit-up, 0,06 kcal pro Sekunde Plank.
 - Zählsperre 600 ms, damit Tipp und Sensor nicht doppelt zählen.
 - Erinnerung: Standard 18:00 täglich, entfällt, wenn heute schon trainiert wurde.
 - Daten nur lokal (files/sessions.json, Pegel in SharedPreferences "plans").

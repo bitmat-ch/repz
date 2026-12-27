@@ -60,7 +60,7 @@ public class DayActivity extends Activity {
 
         // Tagessumme
         LinearLayout sum = Ui.horizontal(this);
-        TextView big = Ui.title(this, String.valueOf(total), 44, Ui.ACCENT_TEXT);
+        TextView big = Ui.title(this, Exercise.value(ex, total), Exercise.timed(ex) ? 32 : 44, Ui.ACCENT_TEXT);
         sum.addView(big);
         LinearLayout st = Ui.vertical(this);
         st.setPadding(Ui.dp(this, 14), 0, 0, 0);
@@ -94,7 +94,7 @@ public class DayActivity extends Activity {
         ht.addView(Ui.text(this, hm.format(new Date(s.startedAt)), 12, Ui.MUTED, false));
         ht.addView(Ui.title(this, typeName(s, ex, store), 17, Ui.TEXT));
         head.addView(ht, Ui.weight(1));
-        head.addView(Ui.title(this, String.valueOf(s.total()), 26, Ui.ACCENT_TEXT));
+        head.addView(Ui.title(this, Exercise.value(ex, s.total()), Exercise.timed(ex) ? 20 : 26, Ui.ACCENT_TEXT));
         c.addView(head);
 
         // Sets als Chips (mit Ziel darunter)
@@ -107,11 +107,11 @@ public class DayActivity extends Activity {
             chip.setGravity(Gravity.CENTER);
             chip.setBackground(Ui.rounded(this, met ? Ui.ACCENT_SOFT : Ui.WARN_SOFT, 12));
             chip.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
-            TextView v = Ui.title(this, String.valueOf(s.sets[i]), 16, met ? Ui.ACCENT_TEXT : Ui.WARN);
+            TextView v = Ui.title(this, Exercise.timed(ex) ? Exercise.clock(s.sets[i]) : String.valueOf(s.sets[i]), 16, met ? Ui.ACCENT_TEXT : Ui.WARN);
             v.setGravity(Gravity.CENTER);
             chip.addView(v);
             if (hasTarget) {
-                TextView t = Ui.text(this, L.t("Ziel ", "goal ") + s.targets[i], 10, Ui.MUTED, false);
+                TextView t = Ui.text(this, L.t("Ziel ", "goal ") + (Exercise.timed(ex) ? Exercise.clock(s.targets[i]) : String.valueOf(s.targets[i])), 10, Ui.MUTED, false);
                 t.setGravity(Gravity.CENTER);
                 chip.addView(t);
             }
@@ -122,13 +122,13 @@ public class DayActivity extends Activity {
         if (n > 0 && n <= 8) c.addView(chips, Ui.fillWidth(this, 0, 12));
         else if (n > 8) {
             StringBuilder sb = new StringBuilder();
-            for (int v : s.sets) sb.append(v).append("  ");
+            for (int v : s.sets) sb.append(Exercise.timed(ex) ? Exercise.clock(v) : String.valueOf(v)).append("  ");
             c.addView(Ui.text(this, sb.toString().trim(), 15, Ui.TEXT, false), Ui.fillWidth(this, 0, 12));
         }
 
         // Zeiten pro Set
         StringBuilder times = new StringBuilder();
-        int k = Math.min(n, Math.min(s.setStart.length, s.setEnd.length));
+        int k = Exercise.timed(ex) ? 0 : Math.min(n, Math.min(s.setStart.length, s.setEnd.length));
         for (int i = 0; i < k; i++) {
             if (s.setEnd[i] <= s.setStart[i]) continue;
             if (times.length() > 0) times.append("\n");

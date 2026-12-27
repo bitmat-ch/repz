@@ -13,6 +13,7 @@ import android.widget.Toast;
 
 import java.util.List;
 
+import app.liegestuetze.data.Exercise;
 import app.liegestuetze.data.Program;
 import app.liegestuetze.data.ProgramStore;
 import app.liegestuetze.data.Settings;
@@ -50,8 +51,8 @@ public class ProgramActivity extends Activity {
             @Override public void onClick(View v) { startActivity(new Intent(ProgramActivity.this, ProgramEditActivity.class)); }
         });
         c.addView(suggest, Ui.fillWidth(this, 56, 18));
-        c.addView(Ui.text(this, L.t("Gib dein aktuelles Maximum und dein Ziel (Wiederholungen am Stück) an. Die App rechnet Wochen, Sets und Pausen aus und passt den Plan nach jedem Max-Check an.",
-                "Enter your current max and your goal (reps in a row). The app works out weeks, sets and rest and adapts the plan after every max check."), 13, Ui.MUTED, false),
+        c.addView(Ui.text(this, L.t("Gib dein aktuelles Maximum und dein Ziel (am Stück) an. Die App rechnet Wochen, Sets und Pausen aus und passt den Plan nach jedem Max-Check an.",
+                "Enter your current max and your goal (in a row). The app works out weeks, sets and rest and adapts the plan after every max check."), 13, Ui.MUTED, false),
                 Ui.fillWidth(this, 0, 8));
         scroll.addView(c);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -82,7 +83,7 @@ public class ProgramActivity extends Activity {
                 sub = L.t("8 Level × 3 Stufen, steigt nach jeder geschafften Session", "8 levels × 3 steps, moves up after each completed session");
             } else {
                 sub = prog.weeks() + L.t(" Wochen · ", " weeks · ") + prog.steps.size() + L.t(" Einheiten", " units")
-                        + (prog.goal > 0 ? L.t(" · Ziel ", " · goal ") + prog.goal : "")
+                        + (prog.goal > 0 ? L.t(" · Ziel ", " · goal ") + Exercise.value(ex, prog.goal) : "")
                         + "\n" + Programs.progressText(this, prog);
             }
             sub += "\n" + L.t("Trainingstage: ", "Training days: ") + prog.schedule.describe();

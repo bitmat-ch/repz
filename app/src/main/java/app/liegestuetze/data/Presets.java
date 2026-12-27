@@ -29,7 +29,7 @@ public final class Presets {
     private static final String[] DESCRIPTIONS_EN = {
             "Like the hundred push-ups program: 5 sets at 50 to 75 % of your max, the last one as many as possible. 60 s rest, 3 days a week.",
             "Count up to about a third of your max and back down. Short rests (20 to 30 s), lots of volume without failure.",
-            "10 small sets at about 30 % of your max, one per minute. Good for technique and rep count.",
+            "10 small sets at about 30 % of your max, one per minute. Good for technique and endurance.",
             "4 sets at 55 to 65 % of your max, the last one as many as possible. 90 s rest (pull-ups 2 min). For strength and muscle.",
             "5 sets at 50 % of your max with 15 min rest, e.g. spread over the workday. Never to failure.",
     };
@@ -45,7 +45,7 @@ public final class Presets {
     public static final String[] DESCRIPTIONS = {
             "Wie das 100-Pushups-Programm: 5 Sets um 50 bis 75 % vom Maximum, das letzte so viele wie möglich. 60 s Pause, 3 Tage pro Woche.",
             "Hochzählen bis etwa ein Drittel vom Maximum und wieder runter. Kurze Pausen (20 bis 30 s), viel Volumen ohne Muskelversagen.",
-            "10 kleine Sets à ca. 30 % vom Maximum, jede Minute eines. Gut für Technik und Wiederholungszahl.",
+            "10 kleine Sets à ca. 30 % vom Maximum, jede Minute eines. Gut für Technik und Ausdauer.",
             "4 Sets bei 55 bis 65 % vom Maximum, das letzte so viele wie möglich. 90 s Pause (Klimmzüge 2 min). Für Kraft und Muskelaufbau.",
             "5 Sets à 50 % vom Maximum mit 15 min Pause, z. B. verteilt über den Arbeitstag. Nie bis zum Versagen.",
     };
@@ -58,18 +58,19 @@ public final class Presets {
         Result(int[] t, int rest, boolean open) { this.targets = t; this.rest = rest; this.open = open; }
     }
 
-    private static int pct(int max, double f) { return Math.max(1, (int) Math.round(max * f)); }
+    private static int pct(String ex, int max, double f) { return Exercise.round(ex, max * f); }
 
     public static Result build(int preset, int max, String exercise) {
         boolean pull = Exercise.PULLUP.equals(exercise);
         max = Math.max(1, max);
         switch (preset) {
             case 0:
-                return new Result(new int[]{pct(max, 0.7), pct(max, 0.75), pct(max, 0.5), pct(max, 0.5), pct(max, 0.6)},
+                return new Result(new int[]{pct(exercise, max, 0.7), pct(exercise, max, 0.75), pct(exercise, max, 0.5), pct(exercise, max, 0.5), pct(exercise, max, 0.6)},
                         pull ? 90 : 60, true);
             case 1: {
-                int peak = Math.max(2, pct(max, 0.34));
-                int stepSize = Math.max(1, (int) Math.ceil(peak / 5.0));
+                int unit = Exercise.step(exercise);
+                int peak = Math.max(2 * unit, pct(exercise, max, 0.34));
+                int stepSize = Math.max(1, (int) Math.ceil(peak / 5.0 / unit)) * unit;
                 java.util.List<Integer> l = new java.util.ArrayList<Integer>();
                 for (int v = stepSize; v < peak; v += stepSize) l.add(v);
                 l.add(peak);
@@ -80,14 +81,14 @@ public final class Presets {
             }
             case 2: {
                 int[] t = new int[10];
-                for (int i = 0; i < t.length; i++) t[i] = pct(max, 0.3);
+                for (int i = 0; i < t.length; i++) t[i] = pct(exercise, max, 0.3);
                 return new Result(t, pull ? 45 : 40, false);
             }
             case 3:
-                return new Result(new int[]{pct(max, 0.65), pct(max, 0.6), pct(max, 0.55), pct(max, 0.55)}, pull ? 120 : 90, true);
+                return new Result(new int[]{pct(exercise, max, 0.65), pct(exercise, max, 0.6), pct(exercise, max, 0.55), pct(exercise, max, 0.55)}, pull ? 120 : 90, true);
             default: {
                 int[] t = new int[5];
-                for (int i = 0; i < t.length; i++) t[i] = pct(max, 0.5);
+                for (int i = 0; i < t.length; i++) t[i] = pct(exercise, max, 0.5);
                 return new Result(t, 15 * 60, false);
             }
         }

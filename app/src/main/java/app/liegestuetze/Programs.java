@@ -111,7 +111,7 @@ final class Programs {
                 : L.t("Nicht alle Ziele erreicht. Die Einheit wird wiederholt. ", "Not all goals reached. The unit will be repeated. ");
         Program.Step next = ps.current(prog);
         if (next == null) return head + L.t("Der Plan ist abgeschlossen. Mach einen Max-Check!", "The plan is complete. Do a max check!");
-        return head + L.t("Nächstes Mal: ", "Next time: ") + next.kindName() + (next.test ? "" : " " + next.targetsText());
+        return head + L.t("Nächstes Mal: ", "Next time: ") + next.kindName() + (next.test ? "" : " " + next.targetsText(plan.exercise));
     }
 
     private Programs() {}

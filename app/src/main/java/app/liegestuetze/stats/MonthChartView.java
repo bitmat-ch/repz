@@ -65,7 +65,7 @@ public class MonthChartView extends View {
 
     static float niceMax(float max) {
         if (max <= 0) return 50;
-        float step = max <= 50 ? 10 : max <= 200 ? 20 : max <= 500 ? 50 : max <= 2000 ? 200 : max <= 5000 ? 500 : 1000;
+        float step = max <= 4.5f ? 1 : max <= 9 ? 2 : max <= 22 ? 5 : max <= 50 ? 10 : max <= 200 ? 20 : max <= 500 ? 50 : max <= 2000 ? 200 : max <= 5000 ? 500 : 1000;
         return Math.max(step * 5, (float) Math.ceil(max * 1.1f / step) * step);
     }
 
