@@ -89,7 +89,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         manual = counter.manual();
         guide = new TempoGuide(handler, counter, this);
         timed = Exercise.timed(ex);
-        hold = new HoldTimer(handler, counter, this);
+        hold = new HoldTimer(handler, counter, settings, this);
 
         LinearLayout root = Ui.vertical(this);
         root.setBackgroundColor(manual ? Ui.BG : (Ui.dark ? 0xFF000000 : Ui.BG));

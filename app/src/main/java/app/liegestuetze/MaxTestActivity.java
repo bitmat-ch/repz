@@ -48,7 +48,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback, Ho
         counter = new RepCounter(this, settings, ex, this);
         manual = counter.manual();
         timed = Exercise.timed(ex);
-        hold = new HoldTimer(new android.os.Handler(android.os.Looper.getMainLooper()), counter, this);
+        hold = new HoldTimer(new android.os.Handler(android.os.Looper.getMainLooper()), counter, settings, this);
         rec = new SetRecorder();
         if (!timed) rec.startSet(); // Planks: erst nach dem Countdown (onHoldStart)
 
