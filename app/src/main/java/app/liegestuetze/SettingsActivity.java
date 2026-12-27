@@ -118,11 +118,11 @@ public class SettingsActivity extends Activity {
         // Sit-ups
         c.addView(section(L.t("Sit-ups zählen per", "Count sit-ups by")));
         RadioGroup sg = new RadioGroup(this);
-        sg.addView(radio(L.t("Bewegung (Handy an der Brust)", "Motion (phone on your chest)"), 2000));
-        sg.addView(radio(L.t("Von Hand pro Set", "By hand per set"), 2001));
-        sg.check(s.situpMotion() ? 2000 : 2001);
+        sg.addView(radio(L.t("Bewegung (Handy an der Brust)", "Motion (phone on your chest)"), 4000));
+        sg.addView(radio(L.t("Von Hand pro Set", "By hand per set"), 4001));
+        sg.check(s.situpMotion() ? 4000 : 4001);
         sg.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(RadioGroup group, int id) { s.setSitupMotion(id == 2000); }
+            @Override public void onCheckedChanged(RadioGroup group, int id) { s.setSitupMotion(id == 4000); }
         });
         c.addView(sg);
         c.addView(Ui.text(this, sm != null && sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null
