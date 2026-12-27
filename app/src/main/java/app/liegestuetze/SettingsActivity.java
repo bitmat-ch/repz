@@ -131,6 +131,14 @@ public class SettingsActivity extends Activity {
                 : L.t("Kein Bewegungssensor gefunden, Sit-ups werden von Hand eingetragen.", "No motion sensor found, sit-ups are entered by hand."),
                 14, Ui.MUTED, false), Ui.fillWidth(this, 0, 6));
 
+        // Planks
+        c.addView(section("Planks"));
+        c.addView(toggle(L.t("Ton jede Sekunde", "Beep every second"), s.plankBeat(), new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean v) { s.setPlankBeat(v); }
+        }));
+        c.addView(Ui.text(this, L.t("Gibt beim Halten den Takt vor, z. B. um die Beine abwechselnd zu heben. Nur hörbar, wenn der Ton in der Session an ist.",
+                "Sets a rhythm while you hold, e.g. for alternating leg lifts. Only audible if sound is on during the session."), 14, Ui.MUTED, false));
+
         // Training
         c.addView(section(L.t("Session", "Session")));
         c.addView(toggle(L.t("Geführter Modus (Tempo-Vorgabe)", "Guided mode (tempo)"), s.guided(), new CompoundButton.OnCheckedChangeListener() {

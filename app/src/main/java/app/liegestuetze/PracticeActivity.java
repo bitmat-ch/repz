@@ -47,7 +47,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback, H
         counter = new RepCounter(this, settings, ex, this);
         manual = counter.manual();
         timed = Exercise.timed(ex);
-        hold = new HoldTimer(new android.os.Handler(android.os.Looper.getMainLooper()), counter, this);
+        hold = new HoldTimer(new android.os.Handler(android.os.Looper.getMainLooper()), counter, settings, this);
         for (Session s : Exercise.filter(SessionRepository.get(this).getSessions(), ex)) {
             // Rekord = meiste Wiederholungen in einem Satz am Stück
             if (Session.PRAXIS.equals(s.type)) for (int v : s.sets) record = Math.max(record, v);

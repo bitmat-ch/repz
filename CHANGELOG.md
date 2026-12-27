@@ -13,6 +13,7 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 ### Neu: Planks
 - Vierte Übung, gemessen wird die gehaltene Zeit. Sessions, Freies Set, Max-Check, Level, eigene Pläne, Ziele (in Minuten), Logbuch und Export wie bei den anderen Übungen.
 - 5 s Countdown vor jedem Set, Töne zur Hälfte, in den letzten 3 Sekunden und beim Ziel. Tippen auf die große Fläche beendet das Set früher, danach mit −5 s / +5 s korrigierbar.
+- Auf Wunsch ein Ton jede Sekunde, z. B. um die Beine abwechselnd zu heben (Einstellungen › Planks, standardmäßig aus).
 - CSV-Export: neue letzte Spalte „Einheit“ (Wdh. oder s).
 
 ### Behoben

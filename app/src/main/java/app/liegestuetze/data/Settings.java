@@ -21,6 +21,10 @@ public final class Settings {
     public boolean situpMotion() { return p.getBoolean("situpMotion", true); }
     public void setSitupMotion(boolean b) { p.edit().putBoolean("situpMotion", b).apply(); }
 
+    /** Planks: Ton jede Sekunde, z. B. um die Beine abwechselnd zu heben. */
+    public boolean plankBeat() { return p.getBoolean("plankBeat", false); }
+    public void setPlankBeat(boolean b) { p.edit().putBoolean("plankBeat", b).apply(); }
+
     public boolean sound() { return p.getBoolean("sound", true); }
     public void setSound(boolean b) { p.edit().putBoolean("sound", b).apply(); }
 
