@@ -12,6 +12,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Toast;
 
 import app.liegestuetze.data.Exercise;
 import app.liegestuetze.data.Settings;
@@ -111,13 +112,27 @@ final class RepCounter implements SensorEventListener {
         if (e) situps.reset();
     }
 
-    private void rep() {
-        if (!enabled) return;
+    /** Sit-ups: Dauer aus dem geführten Tempo, 0 = kein Tempo. */
+    void setSlowest(long ms) { situps.setSlowest(ms); }
+
+    /** Anzahl mit −1 / +1 korrigiert. */
+    void corrected() { situps.keep(); }
+
+    /** Set von Hand beendet: true, wenn die letzte Wiederholung nur das Weglegen des Handys war. */
+    boolean takeBack() {
+        if (!motion() || !enabled || !situps.takeBack()) return false;
+        Toast.makeText(ctx, L.t("Weglegen des Handys nicht mitgezählt (−1)", "Putting the phone down was not counted (−1)"), Toast.LENGTH_LONG).show();
+        return true;
+    }
+
+    private boolean rep() {
+        if (!enabled) return false;
         long now = SystemClock.uptimeMillis();
-        if (now - lastRep < settings.lockoutMs()) return;
+        if (now - lastRep < settings.lockoutMs()) return false;
         lastRep = now;
         beep(ToneGenerator.TONE_PROP_BEEP, 80);
         cb.onRep();
+        return true;
     }
 
     void beep(int toneType, int ms) {
@@ -138,7 +153,7 @@ final class RepCounter implements SensorEventListener {
                 beep(ToneGenerator.TONE_PROP_ACK, 250);
                 vibrate(80);
             } else if (r == SitupDetector.REP) {
-                rep();
+                if (!rep()) situps.keep();
             }
             return;
         }

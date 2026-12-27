@@ -6,7 +6,8 @@ package app.liegestuetze;
  *
  * Ablauf: Startlage merken (ruhig auf dem Rücken), Oberkörper über UP_DEG aufrichten, wieder unter DOWN_DEG
  * ablegen = eine Wiederholung. Gezählt wird erst beim Ablegen: So löst weder das Hinlegen vor dem Set
- * noch das Aufstehen danach eine Wiederholung aus.
+ * noch das Aufstehen danach eine Wiederholung aus. Handy weglegen oder vom Boden aufheben sieht in der Lage
+ * gleich aus wie ein Sit-up, deshalb entscheidet dort die Zeit (setSlowest, takeBack).
  */
 final class SitupDetector {
     static final int NONE = 0, READY = 1, REP = 2;
@@ -20,6 +21,10 @@ final class SitupDetector {
     static final long READY_MS = 1200, SETTLE_MS = 600;
     /** Unten umgekehrt: So weit geht es vom tiefsten Punkt wieder hoch. */
     static final double TURN_DEG = 10;
+    /** ANNAHME: So lange darf es vom Aufrichten bis zum Ablegen dauern, sonst war es kein Sit-up. */
+    static final long LONG_UP_MS = 5000;
+    /** ANNAHME: Wird das Set so kurz nach dem Ablegen beendet, wurde das Handy weggelegt. */
+    static final long PUT_DOWN_MS = 5000;
     private static final double FILTER_MS = 150;
     private static final long GAP_MS = 1000;
 
@@ -28,11 +33,37 @@ final class SitupDetector {
     private final double[] base = new double[3];   // Startlage
     private final double[] low = new double[3];    // tiefster Punkt seit dem Aufrichten
     private double lowDeg;
-    private long last, steadySince;
-    private boolean hasSample, ready, up;
+    private long last, steadySince, upSince, repAt;
+    private long longUp = LONG_UP_MS;
+    private boolean hasSample, ready, up, fresh;
 
     /** Neues Set: Startlage verwerfen. */
-    void reset() { hasSample = false; ready = false; up = false; }
+    void reset() { hasSample = false; ready = false; up = false; fresh = false; }
+
+    /** Dauer des langsamsten Sit-ups ohne die Zeit unten (geführtes Tempo), 0 = kein Tempo vorgegeben. */
+    void setSlowest(long ms) { longUp = Math.max(LONG_UP_MS, ms + 2000); }
+
+    /** Anzahl von Hand korrigiert: die letzte Wiederholung gilt. */
+    void keep() { fresh = false; }
+
+    /**
+     * Beim Beenden des Sets: true, wenn die letzte Wiederholung das Weglegen des Handys war und abgezogen
+     * werden muss. Wer noch liegt, muss das Handy zum Lesen anheben, dann ist up gesetzt.
+     */
+    boolean takeBack() {
+        boolean r = fresh && !up && last - repAt < PUT_DOWN_MS;
+        fresh = false;
+        return r;
+    }
+
+    /** Wieder abgelegt: Wiederholung, oder nach langem Aufrechtsein nur wieder bereit. */
+    private int down(long ms) {
+        up = false;
+        if (ms - upSince > longUp) return READY;
+        repAt = ms;
+        fresh = true;
+        return REP;
+    }
 
     boolean ready() { return ready; }
 
@@ -67,13 +98,12 @@ final class SitupDetector {
         }
         double a = angle(g, base);
         if (!up) {
-            if (a > UP_DEG) { up = true; lowDeg = 180; }
+            if (a > UP_DEG) { up = true; upSince = ms; lowDeg = 180; }
             else if (lying && calm >= SETTLE_MS) set(base, g[0], g[1], g[2]); // Handy leicht verrutscht
             return NONE;
         }
         if (a < DOWN_DEG || (lying && calm >= SETTLE_MS)) {
-            up = false;
-            return REP;
+            return down(ms);
         }
         // Handy stark verrutscht und unten keine Pause: am Umkehrpunkt zählen und neue Startlage übernehmen
         if (lying && a < lowDeg) {
@@ -81,8 +111,7 @@ final class SitupDetector {
             set(low, g[0], g[1], g[2]);
         } else if (a > lowDeg + TURN_DEG) {
             set(base, low[0], low[1], low[2]);
-            up = false;
-            return REP;
+            return down(ms);
         }
         return NONE;
     }

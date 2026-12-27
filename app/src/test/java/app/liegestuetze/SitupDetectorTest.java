@@ -45,6 +45,9 @@ public final class SitupDetectorTest {
         System.out.println((ok ? "ok      " : "FEHLER  ") + name + ": " + reps + " (soll " + wantReps + "), bereit " + readies);
     }
 
+    /** Set beenden wie beim Tippen auf den Knopf. */
+    private void end() { if (d.takeBack()) reps--; }
+
     public static void main(String[] args) {
         SitupDetectorTest a = new SitupDetectorTest();
         a.hold(2000); a.situps(20, 0, 85, 1000); a.hold(500);
@@ -86,6 +89,43 @@ public final class SitupDetectorTest {
         a = new SitupDetectorTest();
         a.hold(2000); a.situps(2, 0, 85, 1000); a.d.reset(); a.hold(2000); a.situps(2, 0, 85, 1000);
         a.expect("neues Set, neue Startlage", 4, 2);
+
+        a = new SitupDetectorTest();
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.move(85, 1200); a.hold(6000); a.move(20, 800); a.hold(3000);
+        a.expect("lange sitzen, dann Handy weglegen", 3, 2);
+
+        a = new SitupDetectorTest();
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.move(85, 1200); a.hold(1000); a.move(0, 800); a.hold(2000); a.end();
+        a.expect("Handy gleich weglegen und beenden", 3, 1);
+
+        a = new SitupDetectorTest();
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.move(85, 1200); a.hold(1000); a.end();
+        a.expect("im Sitzen beenden", 3, 1);
+
+        a = new SitupDetectorTest();
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.hold(300); a.move(150, 900); a.hold(500); a.end();
+        a.expect("im Liegen Handy anheben und beenden", 3, 1);
+
+        a = new SitupDetectorTest();
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.d.keep(); a.end();
+        a.expect("von Hand korrigiert, dann beenden", 3, 1);
+
+        a = new SitupDetectorTest();
+        a.hold(5000); a.move(80, 1000); a.hold(5000); a.move(0, 2000); a.hold(2000); a.situps(5, 0, 85, 1000);
+        a.expect("Handy vom Boden aufheben und hinlegen", 5, 2);
+
+        a = new SitupDetectorTest();
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.move(85, 1000); a.hold(6000); a.move(0, 1000); a.situps(4, 0, 85, 1000);
+        a.expect("nach langer Pause oben ohne Halt weiter", 7, 2);
+
+        a = new SitupDetectorTest();
+        a.hold(2000); a.situps(5, 0, 85, 4000);
+        a.expect("5 mit 4 s hoch, 4 s runter", 5, 1);
+
+        a = new SitupDetectorTest();
+        a.d.setSlowest(30000); a.hold(2000);
+        for (int i = 0; i < 3; i++) { a.move(85, 10000); a.hold(10000); a.move(0, 10000); }
+        a.expect("langsamstes geführtes Tempo", 3, 1);
 
         if (failed > 0) System.exit(1);
     }

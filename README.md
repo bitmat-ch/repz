@@ -55,7 +55,7 @@ Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Rele
 - Klimmzug-Niveaus: Liegestütz-Werte x 0,35 (geschätzt, mit ≈ markiert, frei änderbar). Start: Niveau 1-1 (Normal).
 - Sit-up-Niveaus: gleiche Werte wie Liegestütze (geschätzt, mit ≈ markiert). Start: Niveau 1-1 (Normal). Pausen, Vorlagen und Zuwachs wie bei Liegestützen.
 - Planks: Werte sind Sekunden. Niveaus = Liegestütz-Werte × 3 s, auf 5 s gerundet, mind. 10 s (geschätzt). Zuwachs im Plan mit den Grenzen 45, 90 und 150 s, mindestens +5 s pro Woche. 5 s Countdown vor jedem Set.
-- Sit-ups zählen: Oberkörper über 55° gegenüber der Startlage, dann zurück unter 25°. Gezählt wird beim Ablegen, damit Hinlegen und Aufstehen nicht zählen. Winkel sind Startwerte.
+- Sit-ups zählen: Oberkörper über 55° gegenüber der Startlage, dann zurück unter 25°. Gezählt wird beim Ablegen, damit Hinlegen und Aufstehen nicht zählen. Dauert es vom Aufrichten bis zum Ablegen über 5 s (im geführten Modus länger als das Tempo), oder wird das Set innerhalb von 5 s nach dem Ablegen beendet, ohne das Handy wieder anzuheben, war es das Handy und zählt nicht. Winkel und Zeiten sind Startwerte.
 - Letzter Satz der eingebauten Niveaus ist offen ("mindestens").
 - Kalorien: 0,4 kcal pro Liegestütz, 1 kcal pro Klimmzug, 0,3 kcal pro Sit-up, 0,06 kcal pro Sekunde Plank.
 - Zählsperre 600 ms, damit Tipp und Sensor nicht doppelt zählen.

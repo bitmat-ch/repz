@@ -116,7 +116,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback, H
         minus = Ui.secondary(this, timed ? "−5 s" : "−1");
         if (timed) minus.setPadding(0, 0, 0, 0);
         minus.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { if (timed) correct(-5); else if (count > 0) { count--; rec.undoRep(); render(); } }
+            @Override public void onClick(View v) { if (timed) correct(-5); else if (count > 0) { counter.corrected(); count--; rec.undoRep(); render(); } }
         });
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 56));
         mlp.rightMargin = Ui.dp(this, 10);
@@ -125,7 +125,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback, H
             plus = Ui.secondary(this, timed ? "+5 s" : "+1");
             if (timed) plus.setPadding(0, 0, 0, 0);
             plus.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { if (timed) correct(5); else onRep(); }
+                @Override public void onClick(View v) { if (timed) correct(5); else { counter.corrected(); onRep(); } }
             });
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(Ui.dp(this, 64), Ui.dp(this, 56));
             plp.rightMargin = Ui.dp(this, 10);
@@ -168,6 +168,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback, H
     /** Aktuellen Satz abschließen und einen neuen bei 0 beginnen. */
     private void nextSet() {
         if (hold.running()) endHold();
+        dropPutDown();
         if (count == 0) {
             Toast.makeText(this, L.t("Das aktuelle Set ist noch leer", "The current set is still empty"), Toast.LENGTH_SHORT).show();
             return;
@@ -176,6 +177,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback, H
         count = 0;
         rec.endSet();
         if (timed) hold.start(0); else rec.startSet();
+        counter.setEnabled(!manual); // neue Startlage, sonst zählt das Hinlegen
         recordAnnounced = false;
         record = Math.max(record, sets.get(sets.size() - 1));
         counter.beep(ToneGenerator.TONE_PROP_ACK, 250);
@@ -245,8 +247,14 @@ public class PracticeActivity extends Activity implements RepCounter.Callback, H
         render();
     }
 
+    /** Sit-ups: Weglegen des Handys nach dem Set nicht mitzählen. */
+    private void dropPutDown() {
+        if (count > 0 && counter.takeBack()) { count--; rec.undoRep(); render(); }
+    }
+
     private void finishPractice() {
         if (hold.running()) endHold();
+        dropPutDown();
         if (count > 0) { sets.add(count); count = 0; }
         if (!sets.isEmpty()) {
             int[] arr = new int[sets.size()];
@@ -263,6 +271,7 @@ public class PracticeActivity extends Activity implements RepCounter.Callback, H
 
     @Override public void onBackPressed() {
         if (hold.running()) endHold();
+        dropPutDown();
         if (count == 0 && sets.isEmpty()) { finish(); return; }
         new AlertDialog.Builder(this)
                 .setTitle(L.t("Freies Set beenden?", "End open set?"))
