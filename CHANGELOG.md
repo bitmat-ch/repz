@@ -16,6 +16,7 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 - CSV-Export: neue letzte Spalte „Einheit“ (Wdh. oder s).
 
 ### Behoben
+- Die Balken im Logbuch sind auch bei kleinen Werten gut sichtbar, z. B. bei Planks in Minuten oder wenigen Klimmzügen.
 - Die Monats-Heatmap im Logbuch rechnete Kalorien bei Klimmzügen mit dem Wert für Liegestütze.
 
 ## [0.6.0] – Trainingspläne
