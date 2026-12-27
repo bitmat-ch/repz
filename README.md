@@ -23,7 +23,7 @@ Ohne Gradle (Google-Maven ist in der Build-Umgebung gesperrt), reines Java 8 mit
     apt-get install apksigner zipalign dalvik-exchange aapt android-sdk-platform-23
     # android.jar API 35 zum Kompilieren:
     curl -o /home/user/sdk/platforms/android-35/android.jar https://raw.githubusercontent.com/Reginer/aosp-android-jar/main/android-35/android.jar
-    KS_PASS=... VERSION_CODE=8 VERSION_NAME=0.5.0 ./build.sh   # -> build/Liegestuetze.apk
+    KS_PASS=... VERSION_CODE=10000 VERSION_NAME=1.0.0 ./build.sh   # -> build/Liegestuetze.apk
 
 Signiert mit keystore/release.jks (nicht im Repo, Passwort per KS_PASS=... übergeben). Für Updates immer denselben Keystore verwenden,
 sonst lässt Android das Update nicht über die alte Version installieren.
@@ -33,11 +33,11 @@ Keine Lambdas verwenden (dx kann sie nicht).
 Releases baut GitHub Actions (`.github/workflows/release.yml`), nicht der eigene Rechner:
 
 1. Version in `BuildInfo.java` setzen und die Änderungen in `CHANGELOG.md` unter `## [x.y.z]` eintragen (aus `[Unreleased]` verschieben).
-2. Committen, dann Tag pushen: `git tag v0.6.0 && git push origin v0.6.0`
+2. Committen, dann Tag pushen: `git tag v1.0.0 && git push origin v1.0.0`
 3. Der Workflow prüft, dass Tag, `BuildInfo.VERSION` und Changelog zusammenpassen, baut und signiert die APK
    und legt ein GitHub-Release mit `repz-x.y.z.apk` und dem Changelog-Abschnitt als Text an.
 
-`versionCode` wird aus der Version berechnet (0.5.0 → 500, 1.2.3 → 10203) und steigt so mit jedem Release.
+`versionCode` wird aus der Version berechnet (1.0.0 → 10000, 1.2.3 → 10203) und steigt so mit jedem Release.
 Signiert wird mit demselben `release.jks`, hinterlegt als Repository-Secrets `KEYSTORE_BASE64` (Keystore, base64) und `KS_PASS`.
 Jeder Pull Request wird zusätzlich gebaut (`ci.yml`, mit Wegwerf-Schlüssel), damit ein kaputter Build vor dem Release auffällt.
 

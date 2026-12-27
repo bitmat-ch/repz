@@ -5,20 +5,31 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 
 ## [Unreleased]
 
+## [1.0.0] – Vier Übungen
+
+**Kurz gesagt:** Mit 1.0.0 kann repz neben Liegestützen und Klimmzügen auch Sit-ups und Planks. Beide haben alles, was du schon kennst: Sessions, Freies Set, Max-Check, Level, eigene Pläne, Ziele, Logbuch und Export. Die Übung wählst du auf der Startseite in einer eigenen Zeile.
+
 ### Neu: Sit-ups
-- Dritte Übung neben Push und Pull, mit Sessions, Freiem Set, Max-Check, Leveln, eigenen Plänen, Zielen, Logbuch und Export.
-- Zählen über die Bewegung: Handy flach an die Brust, Bildschirm nach außen, kurz ruhig liegen bis zum Ton. Jede Wiederholung zählt, sobald du wieder liegst. Alternativ von Hand pro Set (Einstellungen › Sit-ups zählen per).
-- Die Übung wählst du auf der Startseite jetzt in einer eigenen Zeile.
+- repz zählt über die Bewegung: Handy flach an die Brust, Bildschirm nach außen, kurz ruhig liegen bis zum Ton. Jede Wiederholung zählt, sobald du wieder liegst.
+- Handy weglegen oder vom Boden aufheben zählt in der Regel nicht mit. Stimmt die Zahl trotzdem nicht, korrigierst du sie mit −1 / +1.
+- Lieber selbst zählen? Einstellungen › Sit-ups zählen per › Von Hand pro Set.
 
 ### Neu: Planks
-- Vierte Übung, gemessen wird die gehaltene Zeit. Sessions, Freies Set, Max-Check, Level, eigene Pläne, Ziele (in Minuten), Logbuch und Export wie bei den anderen Übungen.
-- 5 s Countdown vor jedem Set, Töne zur Hälfte, in den letzten 3 Sekunden und beim Ziel. Tippen auf die große Fläche beendet das Set früher, danach mit −5 s / +5 s korrigierbar.
+- Gemessen wird die gehaltene Zeit. Vor jedem Set läuft ein Countdown von 5 Sekunden. Töne kommen beim Start, zur Hälfte, in den letzten 3 Sekunden und beim Ziel.
+- Tippen auf die große Fläche beendet das Set früher, danach mit −5 s / +5 s korrigierbar. Kommt ein Anruf, bleibt die gehaltene Zeit erhalten.
 - Auf Wunsch ein Ton jede Sekunde, z. B. um die Beine abwechselnd zu heben (Einstellungen › Planks, standardmäßig aus).
-- CSV-Export: neue letzte Spalte „Einheit“ (Wdh. oder s).
+- Ziele gibst du in Minuten ein, das Logbuch zeigt ebenfalls Minuten.
+
+### Geändert
+- Beide CSV-Exporte haben neu die letzte Spalte „Einheit“ (Wdh. oder s). Wichtig, falls du die Dateien weiterverarbeitest.
 
 ### Behoben
-- Die Balken im Logbuch sind auch bei kleinen Werten gut sichtbar, z. B. bei Planks in Minuten oder wenigen Klimmzügen.
+- Die Balken im Logbuch sind auch bei kleinen Werten gut sichtbar, z. B. bei wenigen Klimmzügen.
 - Die Monats-Heatmap im Logbuch rechnete Kalorien bei Klimmzügen mit dem Wert für Liegestütze.
+
+### Gut zu wissen
+- Update: einfach über die alte Version installieren, deine Trainings, Pläne und Einstellungen bleiben erhalten.
+- Level und Kalorien für Sit-ups und Planks sowie die Winkel der Sit-up-Erkennung sind Schätzungen (Details im README). Rückmeldungen sind willkommen.
 
 ## [0.6.0] – Trainingspläne
 
