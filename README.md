@@ -41,6 +41,11 @@ Releases baut GitHub Actions (`.github/workflows/release.yml`), nicht der eigene
 Signiert wird mit demselben `release.jks`, hinterlegt als Repository-Secrets `KEYSTORE_BASE64` (Keystore, base64) und `KS_PASS`.
 Jeder Pull Request wird zusätzlich gebaut (`ci.yml`, mit Wegwerf-Schlüssel), damit ein kaputter Build vor dem Release auffällt.
 
+### Pull Request auf dem Handy testen
+Der CI-Lauf eines Pull Requests stellt unter „Artifacts“ 7 Tage lang `repz-test-pr<Nummer>` bereit (ZIP mit APK, GitHub-Login nötig).
+„repz Test“ hat eine eigene App-ID (`app.liegestuetze.test`) und eigene Daten und lässt sich neben repz installieren.
+Vor einer neueren Testversion die alte deinstallieren, der Schlüssel wechselt mit jedem Lauf.
+
 Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Releases](../../releases).
 
 ## Lizenz
