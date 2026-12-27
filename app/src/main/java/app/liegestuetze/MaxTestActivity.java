@@ -82,7 +82,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 20));
         Button minus = Ui.secondary(this, "−1");
         minus.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { add(-1); }
+            @Override public void onClick(View v) { counter.corrected(); add(-1); }
         });
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 56));
         mlp.rightMargin = Ui.dp(this, 10);
@@ -90,7 +90,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
         if (manual || counter.motion()) {
             Button plus = Ui.secondary(this, "+1");
             plus.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { add(1); }
+                @Override public void onClick(View v) { counter.corrected(); add(1); }
             });
             LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 56));
             plp.rightMargin = Ui.dp(this, 10);
@@ -122,6 +122,7 @@ public class MaxTestActivity extends Activity implements RepCounter.Callback {
     }
 
     private void finishTest() {
+        if (count > 0 && counter.takeBack()) add(-1); // Sit-ups: Handy weggelegt
         if (count <= 0) { finish(); return; }
         done = true;
         counter.setEnabled(false);

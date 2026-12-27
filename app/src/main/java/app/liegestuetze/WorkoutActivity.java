@@ -155,13 +155,13 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         minus = Ui.secondary(this, "−1");
         minus.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (phase == COUNTING && reps[setIndex] > 0) { reps[setIndex]--; rec.undoRep(); render(); }
+                if (phase == COUNTING && reps[setIndex] > 0) { counter.corrected(); reps[setIndex]--; rec.undoRep(); render(); }
             }
         });
         plusOne = Ui.secondary(this, "+1");
         plusOne.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (phase == COUNTING) { reps[setIndex]++; if (!manual) rec.rep(); circle.flash(); render(); }
+                if (phase == COUNTING) { counter.corrected(); reps[setIndex]++; if (!manual) rec.rep(); circle.flash(); render(); }
             }
         });
         plus15 = Ui.secondary(this, "+15 s");
@@ -202,6 +202,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         guideBtn.setText(L.t("Tempo ", "Tempo ") + plan.tempoText());
         guideBtn.setTextColor(on ? Ui.ON_ACCENT : Ui.MUTED);
         guideBtn.setBackground(Ui.rounded(this, on ? Ui.ACCENT : Ui.SURFACE, 22));
+        counter.setSlowest(on ? (plan.tempo[0] + plan.tempo[2] + plan.tempo[3]) * 1000L : 0);
         if (on && phase == COUNTING) {
             if (!guide.running()) guide.start(plan.tempo, Exercise.startsAtBottom(ex));
         } else {
@@ -261,8 +262,14 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
         render();
     }
 
+    /** Sit-ups: Weglegen des Handys nach dem Set nicht mitzählen. */
+    private void dropPutDown() {
+        if (phase == COUNTING && reps[setIndex] > 0 && counter.takeBack()) { reps[setIndex]--; rec.undoRep(); render(); }
+    }
+
     private void onPrimary() {
         if (phase == COUNTING) {
+            dropPutDown();
             if (isLastSet()) finishWorkout();
             else startRest();
         } else if (phase == REST) {
@@ -400,6 +407,7 @@ public class WorkoutActivity extends Activity implements RepCounter.Callback, Te
 
     @Override public void onBackPressed() {
         if (phase == DONE || saved) { finish(); return; }
+        dropPutDown();
         int done = 0;
         for (int r : reps) done += r;
         if (done == 0) { finish(); return; }
