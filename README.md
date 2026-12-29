@@ -18,16 +18,18 @@ Sessions mit 5 Sets und Pausen, Zählen per Nasentipp oder Näherungssensor (Lie
 Paket bleibt `app.liegestuetze` (sonst kein Update über ältere Versionen möglich).
 
 ## Bauen
-Ohne Gradle (Google-Maven ist in der Build-Umgebung gesperrt), reines Java 8 mit Framework-Views:
+Mit Gradle (Wrapper liegt bei) und JDK 17 oder neuer. Android Studio öffnet das Projekt direkt.
+Auf der Kommandozeile muss `ANDROID_HOME` auf das Android SDK zeigen, fehlende SDK-Teile lädt Gradle nach.
 
-    apt-get install apksigner zipalign dalvik-exchange aapt android-sdk-platform-23
-    # android.jar API 35 zum Kompilieren:
-    curl -o /home/user/sdk/platforms/android-35/android.jar https://raw.githubusercontent.com/Reginer/aosp-android-jar/main/android-35/android.jar
-    KS_PASS=... VERSION_CODE=10000 VERSION_NAME=1.0.0 ./build.sh   # -> build/Liegestuetze.apk
+    ./gradlew assembleDebug              # „repz Test“ -> app/build/outputs/apk/debug/app-debug.apk
+    ./gradlew testDebugUnitTest          # Tests
+    KS_PASS=... ./gradlew assembleRelease  # signiert -> app/build/outputs/apk/release/app-release.apk
 
-Signiert mit keystore/release.jks (nicht im Repo, Passwort per KS_PASS=... übergeben). Für Updates immer denselben Keystore verwenden,
+Unter Windows `gradlew.bat` statt `./gradlew`. Version und `versionCode` kommen aus `BuildInfo.java`.
+Reine Framework-Views, keine Bibliotheken in der App.
+
+Signiert mit keystore/release.jks (oder `KEYSTORE=<Pfad>`, Schlüssel-Alias `app`, nicht im Repo, Passwort per KS_PASS=... übergeben). Für Updates immer denselben Keystore verwenden,
 sonst lässt Android das Update nicht über die alte Version installieren.
-Keine Lambdas verwenden (dx kann sie nicht).
 
 ## Release
 Releases baut GitHub Actions (`.github/workflows/release.yml`), nicht der eigene Rechner:

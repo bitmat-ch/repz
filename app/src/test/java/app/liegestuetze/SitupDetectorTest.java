@@ -1,6 +1,10 @@
 package app.liegestuetze;
 
-/** Prüft die Sit-up-Erkennung mit simulierten Messwerten. Ohne Testframework, siehe ci.yml. */
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+/** Prüft die Sit-up-Erkennung mit simulierten Messwerten. */
 public final class SitupDetectorTest {
     private static final double G = 9.81;
     private static int failed = 0;
@@ -48,7 +52,7 @@ public final class SitupDetectorTest {
     /** Set beenden wie beim Tippen auf den Knopf. */
     private void end() { if (d.takeBack()) reps--; }
 
-    public static void main(String[] args) {
+    @Test public void allCases() {
         SitupDetectorTest a = new SitupDetectorTest();
         a.hold(2000); a.situps(20, 0, 85, 1000); a.hold(500);
         a.expect("20 normale", 20, 1);
@@ -127,6 +131,6 @@ public final class SitupDetectorTest {
         for (int i = 0; i < 3; i++) { a.move(85, 10000); a.hold(10000); a.move(0, 10000); }
         a.expect("langsamstes geführtes Tempo", 3, 1);
 
-        if (failed > 0) System.exit(1);
+        assertEquals("Fehlgeschlagene Fälle, siehe Ausgabe", 0, failed);
     }
 }
