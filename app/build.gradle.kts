@@ -34,13 +34,18 @@ android {
     }
 
     buildTypes {
+        // Beide Varianten ohne ungenutzten Code (sonst steckt die ganze Kotlin-Bibliothek in der APK).
+        // Auch bei „repz Test“, damit fehlender Code schon beim Testen auf dem Handy auffällt.
+        configureEach {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
         // „repz Test“: eigene App-ID, eigener Name (src/debug/res) und eigene Daten, installierbar neben repz
         debug {
             applicationIdSuffix = ".test"
             versionNameSuffix = providers.environmentVariable("TEST_LABEL").orNull?.let { "-$it" } ?: "-test"
         }
         release {
-            isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -58,6 +63,7 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517") // auf dem Handy Teil von Android, in Tests sonst nur Attrappe
 }
 
 // Jede Activity muss im Manifest stehen (sonst Absturz beim Öffnen)
