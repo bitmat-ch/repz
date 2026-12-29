@@ -48,8 +48,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Install Android build tools
-        run: bash .github/scripts/setup-android-tools.sh
+      - name: Test
+        run: ./gradlew --no-daemon testDebugUnitTest
 
       - name: Restore the release keystore
         env:
@@ -67,9 +67,13 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.version }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
         run: |
-          ./build.sh
+          ./gradlew --no-daemon assembleRelease
           apk="repz-${VERSION_NAME}.apk"
-          mv build/Liegestuetze.apk "$apk"
+          mv app/build/outputs/apk/release/app-release.apk "$apk"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "$apk"
+          # Same version as the tag, otherwise Android may refuse the update
+          "$tools/aapt2" dump badging "$apk" | grep "^package: name='app.liegestuetze' versionCode='$VERSION_CODE' versionName='$VERSION_NAME'"
           sha256sum "$apk" > "$apk.sha256"
           rm -f keystore/release.jks
 

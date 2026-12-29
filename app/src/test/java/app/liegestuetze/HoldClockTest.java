@@ -1,6 +1,10 @@
 package app.liegestuetze;
 
-/** Prüft die Zeitmessung für Planks. Ohne Testframework, siehe ci.yml. */
+import static org.junit.Assert.assertEquals;
+
+import org.junit.Test;
+
+/** Prüft die Zeitmessung für Planks. */
 public final class HoldClockTest {
     private static int failed = 0;
 
@@ -21,7 +25,7 @@ public final class HoldClockTest {
         return out;
     }
 
-    public static void main(String[] args) {
+    @Test public void allCases() {
         expect("Signale 30 s", cues(30, 60000, 50, false), "TTTGHTTTZ");
         expect("Signale 5 s, ohne Hälfte", cues(5, 60000, 50, false), "TTTGTTTZ");
         expect("Signale ohne Ziel", cues(0, 60000, 50, false), "TTTG");
@@ -39,6 +43,6 @@ public final class HoldClockTest {
         expect("über das Ziel hinaus", "" + c.shown(61000, true), "55");
         expect("5 Minuten genau", "" + new HoldClock(0, 0, false).seconds(305000), "300");
 
-        if (failed > 0) System.exit(1);
+        assertEquals("Fehlgeschlagene Fälle, siehe Ausgabe", 0, failed);
     }
 }

@@ -23,38 +23,35 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Test sit-up detection and plank timing
-        run: |
-          javac -encoding UTF-8 -d "$RUNNER_TEMP/test" app/src/main/java/app/liegestuetze/{SitupDetector,HoldClock}.java \
-            app/src/test/java/app/liegestuetze/*.java
-          java -cp "$RUNNER_TEMP/test" app.liegestuetze.SitupDetectorTest
-          java -cp "$RUNNER_TEMP/test" app.liegestuetze.HoldClockTest
-      - name: Install Android build tools
-        run: bash .github/scripts/setup-android-tools.sh
+          cache: gradle
+      - name: Test
+        run: ./gradlew --no-daemon testDebugUnitTest
       - name: Create a throwaway signing key
         run: |
           mkdir -p keystore
           keytool -genkeypair -keystore keystore/ci.jks -storepass ci-only -keypass ci-only \
-            -alias ci -keyalg RSA -keysize 2048 -validity 365 -dname "CN=CI build" -noprompt
-      - name: Build
+            -alias app -keyalg RSA -keysize 2048 -validity 365 -dname "CN=CI build" -noprompt
+      - name: Build the release variant
         env:
           KEYSTORE: keystore/ci.jks
           KS_PASS: ci-only
-        run: ./build.sh
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
       # Installs next to the real app (own app ID, own data). The key changes with every run,
       # so an older "repz Test" has to be uninstalled first.
       - name: Build the test app
         if: github.event_name == 'pull_request'
         env:
-          KEYSTORE: keystore/ci.jks
-          KS_PASS: ci-only
-          TEST_BUILD: "1"
-          VERSION_NAME: pr${{ github.event.pull_request.number }}-${{ github.run_number }}
+          TEST_LABEL: pr${{ github.event.pull_request.number }}-${{ github.run_number }}
         run: |
-          ./build.sh
-          mv build/Liegestuetze.apk "build/repz-test-$VERSION_NAME.apk"
-          aapt dump badging "build/repz-test-$VERSION_NAME.apk" | grep -E "^package|^application-label:|^launchable" | tee build/badging.txt
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p build
+          apk="build/repz-test-$TEST_LABEL.apk"
+          mv app/build/outputs/apk/debug/app-debug.apk "$apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging "$apk" | grep -E "^package|^application-label:|^launchable" | tee build/badging.txt
           grep -q "name='app.liegestuetze.test'" build/badging.txt
+          grep -q "application-label:'repz Test'" build/badging.txt
           grep -q "launchable-activity: name='app.liegestuetze.MainActivity'" build/badging.txt
       - name: Upload the test app
         if: github.event_name == 'pull_request'
