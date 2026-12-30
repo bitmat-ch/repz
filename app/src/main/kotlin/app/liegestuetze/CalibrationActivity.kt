@@ -9,15 +9,13 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import app.liegestuetze.data.Settings
 import kotlin.math.min
 
 /**
  * Näherungssensor kalibrieren: Live-Wert anzeigen, Werte für "fern" und "nah" messen,
- * daraus die Schaltschwelle setzen. Dazu die Zählsperre (Mindestabstand zwischen zwei Wdh.).
+ * daraus die Schaltschwelle setzen.
  * Viele Handys liefern nur zwei Werte (z. B. 0 und 5 cm): dann gibt es wenig zu kalibrieren.
  */
 class CalibrationActivity : Activity(), SensorEventListener {
@@ -37,7 +35,6 @@ class CalibrationActivity : Activity(), SensorEventListener {
     private lateinit var info: TextView
     private lateinit var thresholdView: TextView
     private lateinit var testView: TextView
-    private lateinit var lockoutView: TextView
 
     override fun onCreate(b: Bundle?) {
         Ui.init(this)
@@ -49,7 +46,6 @@ class CalibrationActivity : Activity(), SensorEventListener {
         val content = vertical().apply { pad(20, 20, 20, 20) }
         prox?.let { addSensor(content, it) }
             ?: content.addView(label(L.t("Dieses Gerät hat keinen Näherungssensor.", "This device has no proximity sensor."), 17, Ui.TEXT))
-        addLockout(content)
         setContentView(vertical().apply {
             setBackgroundColor(Ui.BG)
             addView(topBar(L.t("Sensor kalibrieren", "Calibrate sensor")))
@@ -90,27 +86,6 @@ class CalibrationActivity : Activity(), SensorEventListener {
         addView(testView, fillWidth(0, 18))
     }
 
-    /** Zählsperre, einstellbar in Schritten von 50 ms. */
-    private fun addLockout(c: LinearLayout) = with(c) {
-        addView(label(L.t("Zählsperre (Mindestabstand zwischen zwei Wiederholungen)", "Lockout (minimum time between two reps)"), 15, Ui.MUTED, true), fillWidth(0, 24))
-        lockoutView = label("", 18, Ui.ACCENT_TEXT, true)
-        addView(lockoutView)
-        addView(SeekBar(context).apply {
-            max = (LOCKOUT_MAX - LOCKOUT_MIN) / LOCKOUT_STEP
-            progress = (settings.lockoutMs() - LOCKOUT_MIN) / LOCKOUT_STEP
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, v: Int, fromUser: Boolean) {
-                    settings.setLockoutMs(LOCKOUT_MIN + v * LOCKOUT_STEP)
-                    update()
-                }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) {}
-            })
-        }, fillWidth(48, 4))
-        addView(label(L.t("Höher, wenn doppelt gezählt wird; niedriger, wenn schnelle Wiederholungen fehlen. Standard 600 ms.",
-            "Higher if reps are counted twice; lower if fast reps are missed. Default 600 ms."), 14, Ui.MUTED))
-    }
-
     private fun fmt(v: Float?): String = if (v == null) "–" else String.format(L.locale(), "%.1f", v)
 
     /** Mitte zwischen fern und nah, null solange nicht beides gemessen ist. */
@@ -125,7 +100,7 @@ class CalibrationActivity : Activity(), SensorEventListener {
     private fun saveThreshold() {
         val threshold = proposed()
         if (threshold == null) {
-            Toast.makeText(this, L.t("Bitte erst fern und nah messen (fern muss größer sein).", "Measure far and near first (far must be larger)."), Toast.LENGTH_LONG).show()
+            toast(L.t("Bitte erst fern und nah messen (fern muss größer sein).", "Measure far and near first (far must be larger)."))
             return
         }
         settings.setProxThreshold(threshold)
@@ -133,15 +108,12 @@ class CalibrationActivity : Activity(), SensorEventListener {
         update()
     }
 
-    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
-
     private fun update() {
-        lockoutView.text = "${settings.lockoutMs()} ms"
         val sensor = prox ?: return
         live.text = fmt(current)
         info.text = L.t("Gesehen: ", "Seen: ") + (if (seen.isEmpty()) "–" else fmt(seen.first()) + " … " + fmt(seen.last())) +
-            if (seen.size == 2) L.t("\nDein Sensor meldet nur „nah“ oder „fern“. Eine Kalibrierung ändert dann kaum etwas; die Zählsperre hilft eher.",
-                "\nYour sensor only reports “near” or “far”. Calibration changes little then; the lockout helps more.") else ""
+            if (seen.size == 2) L.t("\nDein Sensor meldet nur „nah“ oder „fern“. Eine Kalibrierung ändert dann kaum etwas; die Zählsperre hilft eher (Einstellungen › Session).",
+                "\nYour sensor only reports “near” or “far”. Calibration changes little then; the lockout helps more (Settings › Session).") else ""
         thresholdView.text = L.t("Fern: ", "Far: ") + fmt(far) + "   " + L.t("Nah: ", "Near: ") + fmt(near) +
             "\n" + L.t("Vorschlag: ", "Proposal: ") + fmt(proposed()) + "   " + L.t("Aktiv: ", "Active: ") + fmt(effectiveThreshold(sensor)) +
             if (settings.proxThreshold() > 0) "" else L.t(" (Standard)", " (default)")
@@ -172,11 +144,5 @@ class CalibrationActivity : Activity(), SensorEventListener {
     override fun onPause() {
         super.onPause()
         sm?.unregisterListener(this)
-    }
-
-    private companion object {
-        const val LOCKOUT_MIN = 200
-        const val LOCKOUT_MAX = 1500
-        const val LOCKOUT_STEP = 50
     }
 }

@@ -1,13 +1,10 @@
 package app.liegestuetze
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
 import android.view.Gravity
 import android.view.View
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -102,7 +99,7 @@ class MainActivity : Activity() {
             pad(16, 12, 16, 12)
             minHeight = dp(48)
             gravity = Gravity.CENTER_VERTICAL
-        }.onClick(::editGoals)
+        }.onClick { GoalDialog.show(this, settings.exercise(), ::refresh) }
         root.addView(goalView, fillWidth(0, 10))
     }
 
@@ -255,35 +252,6 @@ class MainActivity : Activity() {
         val d = p.delta()
         return line + "\n" + L.t("noch ", "") + Exercise.value(ex, p.perDay) + L.t(" pro Tag", " per day to go") + "  ·  " +
             if (d >= 0) "+" + Exercise.value(ex, d) + L.t(" vor Plan", " ahead") else "−" + Exercise.value(ex, -d) + L.t(" hinter Plan", " behind")
-    }
-
-    private fun editGoals() {
-        val ex = settings.exercise()
-        val unit = if (Exercise.timed(ex)) 60 else 1 // Planks: Eingabe in Minuten
-        val none = if (unit > 1) L.t(" in Minuten (0 = keins)", " in minutes (0 = none)") else L.t(" (0 = keins)", " (0 = none)")
-        val month = goalInput(settings.monthGoal(ex) / unit)
-        val year = goalInput(settings.yearGoal(ex) / unit)
-        AlertDialog.Builder(this)
-            .setTitle(L.t("Ziele: ", "Goals: ") + Exercise.name(ex))
-            .setView(vertical().apply {
-                pad(20, 10, 20, 0)
-                addView(label(L.t("Monatsziel", "Monthly goal") + none, 14, Ui.MUTED))
-                addView(month)
-                addView(label(L.t("Jahresziel", "Yearly goal") + none, 14, Ui.MUTED))
-                addView(year)
-            })
-            .setPositiveButton(L.t("Speichern", "Save")) { _, _ ->
-                settings.setGoals(ex, month.number().coerceIn(0, 1000000) * unit, year.number().coerceIn(0, 1000000) * unit)
-                refresh()
-            }
-            .setNegativeButton(L.t("Abbrechen", "Cancel"), null)
-            .show()
-    }
-
-    private fun goalInput(v: Int) = EditText(this).apply {
-        inputType = InputType.TYPE_CLASS_NUMBER
-        setText(if (v > 0) v.toString() else "")
-        setTextColor(Ui.TEXT)
     }
 
     private companion object {

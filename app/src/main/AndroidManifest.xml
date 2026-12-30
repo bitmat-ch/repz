@@ -32,6 +32,11 @@
         <activity android:name=".MaxTestActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation" />
         <activity android:name=".CalibrationActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".SessionSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ExerciseSettingsActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".ExportActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".HelpActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".AboutActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name="app.liegestuetze.stats.StatsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name="app.liegestuetze.stats.DayActivity" android:exported="false" android:screenOrientation="portrait" />
         <receiver android:name="app.liegestuetze.reminder.ReminderReceiver" android:exported="false" />

@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import app.liegestuetze.L
 import app.liegestuetze.data.Exercise
-import app.liegestuetze.data.ProgramStore
 import app.liegestuetze.data.Schedule
 import app.liegestuetze.data.SessionRepository
 import app.liegestuetze.data.Settings
@@ -20,7 +19,7 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val ctx = context.applicationContext
         val s = ReminderSettings.load(ctx)
-        if (s.enabled && !(s.skipIfTrainedToday && trainedToday(ctx)) && trainingDay(ctx)) notify(ctx)
+        if (s.enabled && !(s.skipIfTrainedToday && trainedToday(ctx)) && dueToday(ctx, s)) notify(ctx)
         ReminderScheduler.scheduleNext(ctx, s)
     }
 
@@ -30,12 +29,9 @@ class ReminderReceiver : BroadcastReceiver() {
         false
     }
 
-    /** Nur an Trainingstagen des aktiven Plans erinnern (Plan ohne feste Tage: immer). */
-    private fun trainingDay(ctx: Context): Boolean = try {
-        val ex = Settings(ctx).exercise()
-        val schedule = ProgramStore.get(ctx).active(ex).schedule
-        schedule.mode == Schedule.FREE || schedule.status(LocalDate.now(),
-            Schedule.trainedDays(Exercise.filter(SessionRepository.get(ctx).getSessions(), ex))) == Schedule.TRAIN
+    private fun dueToday(ctx: Context, s: ReminderSettings): Boolean = try {
+        val sessions = Exercise.filter(SessionRepository.get(ctx).getSessions(), Settings(ctx).exercise())
+        s.dueOn(LocalDate.now(), ReminderSettings.planDays(ctx), Schedule.trainedDays(sessions))
     } catch (e: RuntimeException) {
         true
     }

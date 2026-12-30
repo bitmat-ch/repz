@@ -9,7 +9,11 @@ import android.content.Intent
 import app.liegestuetze.L
 import java.util.Calendar
 
-/** Plant den nächsten Erinnerungstermin per AlarmManager (ohne Exakt-Alarm-Berechtigung). */
+/**
+ * Weckt täglich zur eingestellten Zeit; ob heute erinnert wird, entscheidet [ReminderReceiver]. So wirkt ein geänderter
+ * Trainingsplan sofort.
+ * Per AlarmManager (ohne Exakt-Alarm-Berechtigung).
+ */
 object ReminderScheduler {
     const val CHANNEL_ID = "daily_reminder"
     private const val REQUEST = 4711
@@ -21,32 +25,26 @@ object ReminderScheduler {
     }
 
     fun scheduleNext(ctx: Context, s: ReminderSettings) {
-        if (!s.enabled || !s.anyDay()) return
-        val at = nextTrigger(System.currentTimeMillis(), s) ?: return
+        if (!s.enabled) return
+        val at = nextTrigger(System.currentTimeMillis(), s)
         // Inexakt: kann ein paar Minuten später kommen, reicht für eine Erinnerung.
         alarms(ctx).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(ctx))
     }
 
     fun cancel(ctx: Context) = alarms(ctx).cancel(pending(ctx))
 
-    /** Nächster Zeitpunkt nach nowMillis an einem eingeschalteten Wochentag. */
-    internal fun nextTrigger(nowMillis: Long, s: ReminderSettings): Long? {
-        for (offset in 0..7) {
-            val c = Calendar.getInstance().apply {
-                timeInMillis = nowMillis
-                add(Calendar.DAY_OF_MONTH, offset)
-                set(Calendar.HOUR_OF_DAY, s.hour)
-                set(Calendar.MINUTE, s.minute)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-            if (c.timeInMillis > nowMillis && s.isDayOn(mondayIndex(c))) return c.timeInMillis
+    /** Nächster Zeitpunkt nach nowMillis zur eingestellten Uhrzeit. */
+    internal fun nextTrigger(nowMillis: Long, s: ReminderSettings): Long {
+        val c = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            set(Calendar.HOUR_OF_DAY, s.hour)
+            set(Calendar.MINUTE, s.minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
         }
-        return null
+        if (c.timeInMillis <= nowMillis) c.add(Calendar.DAY_OF_MONTH, 1)
+        return c.timeInMillis
     }
-
-    /** Calendar-Wochentag zu 0 = Montag ... 6 = Sonntag. */
-    private fun mondayIndex(c: Calendar) = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7
 
     private fun alarms(ctx: Context) = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 

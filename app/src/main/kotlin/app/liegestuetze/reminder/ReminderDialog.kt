@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.TimePickerDialog
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Button
@@ -12,16 +13,17 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import app.liegestuetze.L
+import app.liegestuetze.data.Schedule
+import app.liegestuetze.note
 import app.liegestuetze.onClick
+import app.liegestuetze.pad
 import app.liegestuetze.showIf
 import app.liegestuetze.vertical
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Dialog hinter der Glocke: an/aus, Uhrzeit, Wochentage, „nicht erinnern, wenn schon trainiert“. */
+/** Dialog hinter der Glocke und in den Einstellungen: an/aus, Uhrzeit, Wochentage, „nicht erinnern, wenn schon trainiert“. */
 object ReminderDialog {
-    private val DAYS_DE = arrayOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
-    private val DAYS_EN = arrayOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
     private const val PERMISSION_REQUEST = 4712
 
     fun show(a: Activity, onSaved: () -> Unit) {
@@ -40,9 +42,10 @@ object ReminderDialog {
             }, s.hour, s.minute, true).show()
         }
 
-        // Wochentage in zwei Zeilen
+        val plan = ReminderSettings.planDays(a)
+        // Eigene Wochentage in zwei Zeilen, nur wenn der Plan keine Trainingstage vorgibt
         val rows = List(2) { LinearLayout(a) }
-        (if (L.en()) DAYS_EN else DAYS_DE).forEachIndexed { i, name ->
+        Schedule.dayNames().forEachIndexed { i, name ->
             rows[if (i < 4) 0 else 1].addView(CheckBox(a).apply {
                 text = name
                 isChecked = s.isDayOn(i)
@@ -56,7 +59,8 @@ object ReminderDialog {
         }
         val details = a.vertical().apply {
             addView(time)
-            rows.forEach(::addView)
+            if (plan.mode == Schedule.FREE) rows.forEach(::addView)
+            else addView(a.note(L.t("An den Trainingstagen deines Plans: ", "On the training days of your plan: ") + plan.describe()).apply { pad(0, 8, 0, 8) })
             addView(skip)
             showIf(s.enabled)
         }
@@ -85,6 +89,21 @@ object ReminderDialog {
                 onSaved()
             }
             .show()
+    }
+
+    /** Kurzfassung für die Einstellungen, z. B. "18:00  ·  Mo, Mi, Fr". */
+    fun summary(ctx: Context): String {
+        val s = ReminderSettings.load(ctx)
+        if (!s.enabled) return L.t("Aus", "Off")
+        val plan = ReminderSettings.planDays(ctx)
+        val own = Schedule.dayNames().filterIndexed { i, _ -> s.isDayOn(i) }
+        val days = when {
+            plan.mode != Schedule.FREE -> L.t("laut Plan: ", "from plan: ") + plan.describe()
+            own.size == 7 -> L.t("täglich", "daily")
+            own.isEmpty() -> L.t("kein Tag gewählt", "no days chosen")
+            else -> own.joinToString(", ")
+        }
+        return String.format(Locale.GERMANY, "%02d:%02d", s.hour, s.minute) + "  ·  " + days
     }
 
     private fun requestNotificationPermission(a: Activity) {
