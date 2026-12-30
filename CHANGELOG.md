@@ -5,25 +5,39 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 
 ## [Unreleased]
 
-### Neu
-- Sicherung (Einstellungen › Sicherung): Trainings, Level, Pläne, Ziele und Einstellungen in einer Datei speichern und wiederherstellen, z. B. auf einem neuen Handy.
-- Töne getrennt schaltbar (Einstellungen › Session): Ton bei jeder Wiederholung und Signale wie Pausenende oder Set-Ziel.
-- Anleitung in der App (Einstellungen › Anleitung): vom Schnellstart bis zu Lösungen, wenn etwas nicht klappt.
-- Über repz (Einstellungen › Über repz): Version, Neuerungen, Fehler melden, Datenschutz und Lizenzen.
+## [1.1.0] – Sicherung und aufgeräumte Einstellungen
 
-### Geändert
-- Einstellungen neu aufgeteilt: Eine kurze Übersicht zeigt alle aktuellen Werte, die Details stehen auf Unterseiten für Session, jede Übung und Export. Deine gespeicherten Einstellungen bleiben erhalten.
-- Export: Die Formate wählst du nur noch einmal, für den Export von Hand und den automatischen. Schlägt der automatische Export fehl, siehst du das schon in der Übersicht.
-- Erinnerung: Hat dein Plan Trainingstage, richtet sie sich nur noch danach. Eigene Wochentage gelten bei Plänen ohne Trainingstage. Bisher mussten beide passen, sonst kam keine Erinnerung.
-- Die Zählsperre steht jetzt unter Einstellungen › Session, weil sie auch für Nasentipp und Sit-ups gilt. Ziele und Erinnerung findest du zusätzlich in den Einstellungen.
-- Sit-ups: Am Ende eines Sets wird nichts mehr automatisch abgezogen. Stimmt die Zahl nicht, z. B. weil das Weglegen des Handys mitgezählt hat, korrigierst du sie in der Pause und vor dem Speichern mit −1 / +1.
-- Geführter Modus: Eine Fläche steigt und sinkt im Tempo mit und zeigt, wo du gerade sein sollst. Dazu kommen 3 Sekunden Vorlauf, ein leiser Ton pro Sekunde und die Restsekunden jeder Phase. Das Tempo läuft über das ganze Set genau weiter.
-- repz ist jetzt auf Android 17 ausgerichtet (Android 8 und neuer bleiben unterstützt). Beim Training fragt auch die Zurück-Geste nach, bevor etwas verloren geht. Auf Tablets und Foldables bleibt ein Training beim Drehen erhalten.
-- Daten löschen: repz bietet vorher eine Sicherung an und warnt, wenn der nächste automatische Export die CSV-Dateien im Export-Ordner überschreibt.
+**Kurz gesagt:** Mit 1.1.0 kannst du deine Trainings, Pläne und Einstellungen in einer Datei sichern und auf einem neuen Handy wiederherstellen. Die Einstellungen sind neu geordnet, eine Anleitung ist eingebaut, und das geführte Tempo zeigt dir jetzt mit einer Fläche, wo du gerade sein sollst.
+
+### Neu: Sicherung
+- Einstellungen › Sicherung speichert Trainings, Level, Pläne, Ziele, Erinnerung und Einstellungen in einer Datei, zum Beispiel in einem Cloud-Ordner.
+- Wiederherstellen ersetzt alles, was gerade in repz gespeichert ist. repz fragt vorher nach.
+- Die Sensor-Kalibrierung und der Export-Ordner gelten nur für ein Handy und sind nicht in der Datei. Auf einem neuen Handy stellst du beides neu ein.
+- Vor dem Löschen von Daten bietet repz eine Sicherung an. Es warnt auch, wenn der nächste automatische Export die CSV-Dateien im Export-Ordner überschreiben würde.
+
+### Neu: Anleitung und Über repz
+- Einstellungen › Anleitung erklärt alles vom Schnellstart bis zu Lösungen, wenn etwas nicht klappt.
+- Einstellungen › Über repz zeigt Version, Neuerungen, Datenschutz und Lizenzen. Dort kannst du auch Fehler melden.
+
+### Einstellungen
+- Eine kurze Übersicht zeigt alle aktuellen Werte. Die Details stehen auf eigenen Seiten für Session, jede Übung und Export.
+- Töne sind getrennt schaltbar (Einstellungen › Session): der Ton bei jeder Wiederholung und Signale wie Pausenende oder Set-Ziel.
+- Die Zählsperre steht jetzt unter Einstellungen › Session, weil sie auch für Nasentipp und Sit-ups gilt.
+- Die Export-Formate wählst du nur noch einmal, für den Export von Hand und den automatischen. Schlägt der automatische Export fehl, siehst du das schon in der Übersicht.
+
+### Training
+- Geführtes Tempo: Eine Fläche steigt und sinkt im Tempo mit. Dazu kommen 3 Sekunden Vorlauf, ein kurzer Ton pro Sekunde und die Restsekunden jeder Phase. Das Tempo bleibt über das ganze Set genau.
+- Sit-ups: Am Ende eines Sets zieht repz nichts mehr automatisch ab. Hat das Weglegen des Handys mitgezählt, korrigierst du die Zahl in der Pause oder vor dem Speichern mit −1 / +1.
+- Erinnerung: Hat dein Plan Trainingstage, richtet sie sich nur noch danach. Deine eigenen Wochentage gelten nur noch bei Plänen ohne Trainingstage. Bisher mussten beide passen, sonst kam keine Erinnerung.
 
 ### Behoben
 - Liegestütze: Bei langsamen Wiederholungen konnten Näherungssensor und Nase dasselbe Absenken doppelt zählen.
 - Auf Handys ohne Näherungssensor zählt der Nasentipp jetzt auch dann, wenn „Nur Näherungssensor“ gewählt war.
+
+### Gut zu wissen
+- Update: einfach über die alte Version installieren, deine Trainings, Pläne und Einstellungen bleiben erhalten.
+- repz ist jetzt auf Android 17 ausgerichtet und läuft weiterhin ab Android 8. Auf Tablets und Foldables bleibt ein laufendes Training beim Drehen erhalten.
+- Unter der Haube ist die App komplett auf Kotlin umgestellt.
 
 ## [1.0.0] – Vier Übungen
 

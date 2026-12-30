@@ -36,11 +36,11 @@ sonst lässt Android das Update nicht über die alte Version installieren.
 Releases baut GitHub Actions (`.github/workflows/release.yml`), nicht der eigene Rechner:
 
 1. Version in `BuildInfo.kt` setzen und die Änderungen in `CHANGELOG.md` unter `## [x.y.z]` eintragen (aus `[Unreleased]` verschieben).
-2. Committen, dann Tag pushen: `git tag v1.0.0 && git push origin v1.0.0`
+2. Committen, dann Tag pushen: `git tag v1.1.0 && git push origin v1.1.0`
 3. Der Workflow prüft, dass Tag, `BuildInfo.VERSION` und Changelog zusammenpassen, baut und signiert die APK
    und legt ein GitHub-Release mit `repz-x.y.z.apk` und dem Changelog-Abschnitt als Text an.
 
-`versionCode` wird aus der Version berechnet (1.0.0 → 10000, 1.2.3 → 10203) und steigt so mit jedem Release.
+`versionCode` wird aus der Version berechnet (1.1.0 → 10100, 1.2.3 → 10203) und steigt so mit jedem Release.
 Signiert wird mit demselben `release.jks`, hinterlegt als Repository-Secrets `KEYSTORE_BASE64` (Keystore, base64) und `KS_PASS`.
 Jeder Pull Request wird zusätzlich gebaut (`ci.yml`, mit Wegwerf-Schlüssel), damit ein kaputter Build vor dem Release auffällt.
 
