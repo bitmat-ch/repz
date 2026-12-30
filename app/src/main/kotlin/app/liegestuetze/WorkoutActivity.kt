@@ -47,7 +47,7 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
     private lateinit var ex: String
     private var manual = false
     private var timed = false // Planks: Werte sind Sekunden
-    private var held = false // Planks: letztes Set gehalten, wartet auf Korrektur oder Abschluss
+    private var held = false // Planks, Sit-ups per Bewegung: letztes Set zu Ende, wartet auf Korrektur oder Abschluss
 
     private lateinit var reps: IntArray
     private var setIndex = 0
@@ -174,12 +174,13 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
         plusOne = secondary(if (timed) "+5 s" else "+1").onClick { if (timed) correct(5) else plusOne() }
         plus15 = secondary("+15 s").onClick { if (phase == Phase.REST) restEnd += 15000 }
         primary = primary("").onClick(::onPrimary)
-        if (timed) for (b in listOf(minus, plusOne, plus15)) b.pad(0, 0, 0, 0) // vier Knöpfe in der Pause
+        val narrow = timed || counter.motion() // vier Knöpfe in der Pause
+        if (narrow) for (b in listOf(minus, plusOne, plus15)) b.pad(0, 0, 0, 0)
         return horizontal().apply {
             pad(16, 10, 16, 20)
-            addView(minus, params(if (timed) 60 else 72, 56, right = 8))
-            addView(plus15, params(if (timed) 64 else 84, 56, right = 8))
-            addView(plusOne, params(if (timed) 60 else 72, 56, right = 8))
+            addView(minus, params(if (narrow) 60 else 72, 56, right = 8))
+            addView(plus15, params(if (narrow) 64 else 84, 56, right = 8))
+            addView(plusOne, params(if (narrow) 60 else 72, 56, right = 8))
             addView(primary, params(0, 56, 1f))
         }
     }
@@ -218,8 +219,12 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
 
     private fun onPrimary() = when (phase) {
         Phase.COUNTING -> {
-            dropPutDown()
-            if (timed && hold.running()) endHold(hold.seconds()) else if (lastSet) finishWorkout() else startRest()
+            when {
+                timed && hold.running() -> endHold(hold.seconds())
+                !lastSet -> startRest()
+                counter.motion() && !held -> review()
+                else -> finishWorkout()
+            }
         }
         Phase.REST -> {
             handler.removeCallbacks(restTick)
@@ -247,28 +252,28 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
     }
 
     private fun minusOne() {
-        if (phase != Phase.COUNTING || reps[setIndex] == 0) return
-        counter.corrected()
-        removeRep()
-    }
-
-    private fun plusOne() {
-        if (phase != Phase.COUNTING) return
-        counter.corrected()
-        reps[setIndex]++
-        if (!manual) rec.rep()
-        circle.flash()
+        if (!correcting || reps[setIndex] == 0) return
+        reps[setIndex]--
+        rec.undoRep()
         render()
     }
 
-    /** Sit-ups: Weglegen des Handys nach dem Set nicht mitzählen. */
-    private fun dropPutDown() {
-        if (phase == Phase.COUNTING && reps[setIndex] > 0 && counter.takeBack()) removeRep()
+    private fun plusOne() {
+        if (!correcting) return
+        reps[setIndex]++
+        if (!manual) rec.rep()
+        if (phase == Phase.COUNTING) circle.flash()
+        render()
     }
 
-    private fun removeRep() {
-        reps[setIndex]--
-        rec.undoRep()
+    /** Sit-ups: Das Weglegen des Handys kann als Wiederholung zählen, deshalb vor dem Speichern korrigieren lassen. */
+    private fun review() {
+        held = true
+        rec.endSet()
+        counter.setEnabled(false)
+        circle.counting = false
+        circle.footer = ""
+        updateGuide()
         render()
     }
 
@@ -316,7 +321,7 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
         guideBtn.setTextColor(if (on) Ui.ON_ACCENT else Ui.MUTED)
         guideBtn.background = rounded(if (on) Ui.ACCENT else Ui.SURFACE, 22)
         counter.setSlowest(if (on) (plan.tempo[0] + plan.tempo[2] + plan.tempo[3]) * 1000L else 0)
-        if (on && phase == Phase.COUNTING) {
+        if (on && phase == Phase.COUNTING && !held) {
             if (!guide.running()) guide.start(plan.tempo, Exercise.startsAtBottom(ex))
         } else {
             stopGuide()
@@ -334,6 +339,13 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
 
     // Anzeige
 
+    /** −/+ sichtbar: bei Planks nur nach dem Halten, bei Sit-ups per Bewegung auch in der Pause, sonst nur beim Zählen. */
+    private val correcting get() = when (phase) {
+        Phase.COUNTING -> !timed || held
+        Phase.REST -> timed || counter.motion()
+        Phase.DONE -> false
+    }
+
     private fun render() {
         title.text = plan.name
         renderSetRow()
@@ -342,10 +354,9 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
             phase == Phase.REST -> renderRest()
             timed -> renderPlank()
             manual -> renderManual()
+            held -> renderReview()
             else -> renderCounting()
         }
-        // −/+ bei Planks nur zum Korrigieren nach dem Halten, sonst nur beim Zählen
-        val correcting = if (timed) phase == Phase.REST || held else phase == Phase.COUNTING
         minus.showIf(correcting)
         plusOne.showIf(correcting && (timed || manual || counter.motion()))
         plus15.showIf(phase == Phase.REST)
@@ -382,6 +393,13 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
         primary.text = if (lastSet) L.t("Session beenden", "Finish session") else L.t("Set beenden", "End set")
     }
 
+    private fun renderReview() {
+        circle.main = reps[setIndex].toString()
+        circle.sub = setText
+        hint.text = L.t("Stimmt die Zahl? Mit −1 / +1 korrigieren.", "Is the number right? Correct it with −1 / +1.")
+        primary.text = L.t("Speichern", "Save")
+    }
+
     private fun renderManual() {
         circle.main = reps[setIndex].toString()
         circle.sub = L.t("geschafft?", "done?")
@@ -410,7 +428,7 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
 
     private fun renderRest() {
         hint.text = L.t("Nächstes Set: ", "Next set: ") + Exercise.value(ex, plan.targets[setIndex + 1])
-        primary.text = if (timed) L.t("Weiter", "Next") else L.t("Pause überspringen", "Skip rest")
+        primary.text = if (timed || counter.motion()) L.t("Weiter", "Next") else L.t("Pause überspringen", "Skip rest")
     }
 
     // Abschluss
@@ -459,7 +477,6 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
     override fun onBackPressed() {
         if (phase == Phase.DONE || saved != null) return finish()
         if (hold.holding()) endHold(hold.seconds()) // gehaltene Zeit nicht verlieren
-        dropPutDown()
         if (reps.sum() == 0) return finish()
         val done = Exercise.amount(ex, reps.sum())
         AlertDialog.Builder(this)

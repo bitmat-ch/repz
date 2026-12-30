@@ -15,7 +15,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
-import android.widget.Toast
 import app.liegestuetze.data.Exercise
 import app.liegestuetze.data.Settings
 import kotlin.math.min
@@ -108,16 +107,6 @@ internal class RepCounter(
     /** Sit-ups: Dauer aus dem geführten Tempo, 0 = kein Tempo. */
     fun setSlowest(ms: Long) = situps.setSlowest(ms)
 
-    /** Anzahl mit −1 / +1 korrigiert. */
-    fun corrected() = situps.keep()
-
-    /** Set von Hand beendet: true, wenn die letzte Wiederholung nur das Weglegen des Handys war. */
-    fun takeBack(): Boolean {
-        if (!motion() || !enabled || !situps.takeBack()) return false
-        Toast.makeText(ctx, L.t("Weglegen des Handys nicht mitgezählt (−1)", "Putting the phone down was not counted (−1)"), Toast.LENGTH_LONG).show()
-        return true
-    }
-
     private fun rep(): Boolean {
         if (!enabled) return false
         val now = SystemClock.uptimeMillis()
@@ -149,7 +138,7 @@ internal class RepCounter(
                 beep(ToneGenerator.TONE_PROP_ACK, 250)
                 vibrate(80)
             }
-            SitupDetector.REP -> if (!rep()) situps.keep()
+            SitupDetector.REP -> rep()
         }
     }
 

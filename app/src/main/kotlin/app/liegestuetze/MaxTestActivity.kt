@@ -38,10 +38,12 @@ class MaxTestActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
     private var count = 0
     private var previous = 0
     private var done = false
+    private var review = false // Sit-ups per Bewegung: fertig gezählt, wartet auf Korrektur oder Speichern
 
     private lateinit var circle: CounterPadView
     private lateinit var minus: Button
     private lateinit var plus: Button
+    private lateinit var end: Button
 
     override fun onCreate(b: Bundle?) {
         Ui.init(this)
@@ -96,19 +98,30 @@ class MaxTestActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
 
     private fun buttons(): LinearLayout = horizontal().apply {
         pad(16, 14, 16, 20)
-        minus = secondary(if (timed) "−5 s" else "−1").onClick { correct(-1) }
-        plus = secondary(if (timed) "+5 s" else "+1").onClick { correct(1) }
+        minus = secondary(if (timed) "−5 s" else "−1").onClick { add(-1) }
+        plus = secondary(if (timed) "+5 s" else "+1").onClick { add(1) }
         if (timed) for (b in listOf(minus, plus)) b.pad(0, 0, 0, 0)
         addView(minus, params(72, 56, right = 10))
         if (manual || counter.motion() || timed) addView(plus, params(72, 56, right = 10))
-        addView(primary(L.t("Test beenden", "End test")).onClick {
-            if (hold.running()) endHold() else finishTest() // Planks: danach korrigieren oder abschließen
-        }, params(0, 56, 1f))
+        end = primary(L.t("Test beenden", "End test")).onClick {
+            when { // Planks und Sit-ups per Bewegung: danach korrigieren oder abschließen
+                hold.running() -> endHold()
+                counter.motion() && !review && count > 0 -> startReview()
+                else -> finishTest()
+            }
+        }
+        addView(end, params(0, 56, 1f))
     }
 
-    private fun correct(d: Int) {
-        counter.corrected()
-        add(d)
+    /** Sit-ups: Das Weglegen des Handys kann als Wiederholung zählen, deshalb vor dem Speichern korrigieren lassen. */
+    private fun startReview() {
+        review = true
+        rec.endSet()
+        counter.setEnabled(false)
+        circle.counting = false
+        circle.footer = L.t("Korrigieren mit −1 / +1", "Correct with −1 / +1")
+        end.text = L.t("Speichern", "Save")
+        render()
     }
 
     /** Wiederholungen dazu oder weg, bei Planks in Schritten von 5 s. */
@@ -164,6 +177,7 @@ class MaxTestActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
             circle.main = count.toString()
         }
         circle.sub = when {
+            review -> L.t("Stimmt die Zahl?", "Is the number right?")
             hold.running() && !hold.holding() -> L.t("in Position gehen", "get into position")
             previous <= 0 -> L.t("am Stück", "in a row")
             now > previous -> L.t("neuer Peak!", "new peak!")
@@ -174,7 +188,6 @@ class MaxTestActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
     // Ergebnis
 
     private fun finishTest() {
-        if (count > 0 && counter.takeBack()) add(-1) // Sit-ups: Handy weggelegt
         if (count <= 0) return finish()
         done = true
         counter.setEnabled(false)

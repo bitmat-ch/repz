@@ -49,9 +49,6 @@ public final class SitupDetectorTest {
         System.out.println((ok ? "ok      " : "FEHLER  ") + name + ": " + reps + " (soll " + wantReps + "), bereit " + readies);
     }
 
-    /** Set beenden wie beim Tippen auf den Knopf. */
-    private void end() { if (d.takeBack()) reps--; }
-
     @Test public void allCases() {
         SitupDetectorTest a = new SitupDetectorTest();
         a.hold(2000); a.situps(20, 0, 85, 1000); a.hold(500);
@@ -99,20 +96,20 @@ public final class SitupDetectorTest {
         a.expect("lange sitzen, dann Handy weglegen", 3, 2);
 
         a = new SitupDetectorTest();
-        a.hold(2000); a.situps(3, 0, 85, 1000); a.move(85, 1200); a.hold(1000); a.move(0, 800); a.hold(2000); a.end();
-        a.expect("Handy gleich weglegen und beenden", 3, 1);
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.move(85, 1200); a.hold(1000); a.move(0, 800); a.hold(2000);
+        a.expect("Handy gleich weglegen zählt mit, wird am Schluss korrigiert", 4, 1);
 
         a = new SitupDetectorTest();
-        a.hold(2000); a.situps(3, 0, 85, 1000); a.move(85, 1200); a.hold(1000); a.end();
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.move(85, 1200); a.hold(1000);
         a.expect("im Sitzen beenden", 3, 1);
 
         a = new SitupDetectorTest();
-        a.hold(2000); a.situps(3, 0, 85, 1000); a.hold(300); a.move(150, 900); a.hold(500); a.end();
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.hold(300); a.move(150, 900); a.hold(500);
         a.expect("im Liegen Handy anheben und beenden", 3, 1);
 
         a = new SitupDetectorTest();
-        a.hold(2000); a.situps(3, 0, 85, 1000); a.d.keep(); a.end();
-        a.expect("von Hand korrigiert, dann beenden", 3, 1);
+        a.hold(2000); a.situps(3, 0, 85, 1000); a.hold(1000);
+        a.expect("im Liegen beenden", 3, 1);
 
         a = new SitupDetectorTest();
         a.hold(5000); a.move(80, 1000); a.hold(5000); a.move(0, 2000); a.hold(2000); a.situps(5, 0, 85, 1000);

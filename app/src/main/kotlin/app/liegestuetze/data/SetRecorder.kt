@@ -21,10 +21,10 @@ class SetRecorder {
 
     fun rep() {
         if (sets.isEmpty()) startSet()
-        sets.last().reps.add(now())
+        sets.last().let { it.reps.add(if (it.end == 0L) now() else it.end) } // nach dem Set von Hand ergänzt
     }
 
-    /** Korrektur -1: letzten Zeitstempel des laufenden Satzes entfernen. */
+    /** Korrektur -1: letzten Zeitstempel des letzten Satzes entfernen. */
     fun undoRep() {
         sets.lastOrNull()?.reps?.removeLastOrNull()
     }

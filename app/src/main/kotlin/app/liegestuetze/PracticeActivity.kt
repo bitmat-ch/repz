@@ -35,6 +35,7 @@ class PracticeActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
     private var record = 0
     private var initialRecord = 0
     private var recordAnnounced = false
+    private var review = false // Sit-ups per Bewegung: fertig gezählt, wartet auf Korrektur oder Speichern
 
     private lateinit var circle: CounterPadView
     private lateinit var recordView: TextView
@@ -42,6 +43,8 @@ class PracticeActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
     private lateinit var setsView: TextView
     private lateinit var minus: Button
     private lateinit var plus: Button
+    private lateinit var newSet: Button
+    private lateinit var finish: Button
 
     override fun onCreate(b: Bundle?) {
         Ui.init(this)
@@ -111,8 +114,10 @@ class PracticeActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
         if (timed) for (b in listOf(minus, plus)) b.pad(0, 0, 0, 0)
         addView(minus, params(64, 56, right = 10))
         if (manual || counter.motion() || timed) addView(plus, params(64, 56, right = 10))
-        addView(secondary(L.t("Neues Set", "New set")).onClick(::nextSet), params(0, 56, 1f, right = 10))
-        addView(primary(L.t("Abschließen", "Finish")).onClick(::finishPractice), params(0, 56, 1f))
+        newSet = secondary(L.t("Neues Set", "New set")).onClick(::nextSet)
+        finish = primary(L.t("Abschließen", "Finish")).onClick { if (counter.motion() && !review && count > 0) startReview() else finishPractice() }
+        addView(newSet, params(0, 56, 1f, right = 10))
+        addView(finish, params(0, 56, 1f))
     }
 
     override fun onRep() {
@@ -128,23 +133,10 @@ class PracticeActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
         render()
     }
 
-    private fun plusOne() {
-        counter.corrected()
-        onRep()
-    }
+    private fun plusOne() = onRep()
 
     private fun minusOne() {
         if (count == 0) return
-        counter.corrected()
-        removeRep()
-    }
-
-    /** Sit-ups: Weglegen des Handys nach dem Set nicht mitzählen. */
-    private fun dropPutDown() {
-        if (count > 0 && counter.takeBack()) removeRep()
-    }
-
-    private fun removeRep() {
         count--
         rec.undoRep()
         render()
@@ -170,13 +162,28 @@ class PracticeActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
 
     private fun endSet() {
         if (hold.running()) endHold()
-        dropPutDown()
+    }
+
+    /** Sit-ups: Das Weglegen des Handys kann als Wiederholung zählen, deshalb vor dem Speichern korrigieren lassen. */
+    private fun startReview() {
+        review = true
+        rec.endSet()
+        counter.setEnabled(false)
+        circle.counting = false
+        circle.footer = L.t("Korrigieren mit −1 / +1", "Correct with −1 / +1")
+        newSet.showIf(false)
+        finish.text = L.t("Speichern", "Save")
+        render()
     }
 
     private fun render() {
         val now = if (hold.holding()) hold.seconds() else count
         if (timed) renderHold() else circle.main = count.toString()
-        circle.sub = if (hold.running() && !hold.holding()) L.t("in Position gehen", "get into position") else "Set ${sets.size + 1}"
+        circle.sub = when {
+            review -> L.t("Stimmt die Zahl?", "Is the number right?")
+            hold.running() && !hold.holding() -> L.t("in Position gehen", "get into position")
+            else -> "Set ${sets.size + 1}"
+        }
         setsView.text = if (sets.isEmpty()) "Set 1" else L.t("Bisher: ", "So far: ") + sets.joinToString(" · ") { Exercise.value(ex, it) } +
             L.t("   (gesamt ", "   (total ") + Exercise.value(ex, sets.sum() + now) + ")"
         gap.text = L.t("bis zum Peak: ", "to peak: ") + Exercise.value(ex, max(0, record - now))

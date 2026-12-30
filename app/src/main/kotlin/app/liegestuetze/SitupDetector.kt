@@ -12,7 +12,7 @@ import kotlin.math.sqrt
  * Ablauf: Startlage merken (ruhig auf dem Rücken), Oberkörper über UP_DEG aufrichten, wieder unter DOWN_DEG
  * ablegen = eine Wiederholung. Gezählt wird erst beim Ablegen: So löst weder das Hinlegen vor dem Set
  * noch das Aufstehen danach eine Wiederholung aus. Handy weglegen oder vom Boden aufheben sieht in der Lage
- * gleich aus wie ein Sit-up, deshalb entscheidet dort die Zeit (setSlowest, takeBack).
+ * gleich aus wie ein Sit-up. Dauert es lange, zählt es nicht (setSlowest), sonst korrigiert man am Schluss mit −1.
  */
 internal class SitupDetector {
     /** Richtung der Schwerkraft in Handy-Koordinaten. */
@@ -37,19 +37,16 @@ internal class SitupDetector {
     private var last = 0L
     private var steadySince = 0L
     private var upSince = 0L
-    private var repAt = 0L
     private var longUp = LONG_UP_MS
     private var hasSample = false
     private var ready = false
     private var up = false
-    private var fresh = false
 
     /** Neues Set: Startlage verwerfen. */
     fun reset() {
         hasSample = false
         ready = false
         up = false
-        fresh = false
     }
 
     /** Dauer des langsamsten Sit-ups ohne die Zeit unten (geführtes Tempo), 0 = kein Tempo vorgegeben. */
@@ -57,28 +54,10 @@ internal class SitupDetector {
         longUp = max(LONG_UP_MS, ms + 2000)
     }
 
-    /** Anzahl von Hand korrigiert: die letzte Wiederholung gilt. */
-    fun keep() {
-        fresh = false
-    }
-
-    /**
-     * Beim Beenden des Sets: true, wenn die letzte Wiederholung das Weglegen des Handys war und abgezogen
-     * werden muss. Wer noch liegt, muss das Handy zum Lesen anheben, dann ist up gesetzt.
-     */
-    fun takeBack(): Boolean {
-        val r = fresh && !up && last - repAt < PUT_DOWN_MS
-        fresh = false
-        return r
-    }
-
     /** Wieder abgelegt: Wiederholung, oder nach langem Aufrechtsein nur wieder bereit. */
     private fun down(ms: Long): Int {
         up = false
-        if (ms - upSince > longUp) return READY
-        repAt = ms
-        fresh = true
-        return REP
+        return if (ms - upSince > longUp) READY else REP
     }
 
     fun ready(): Boolean = ready
@@ -157,7 +136,6 @@ internal class SitupDetector {
         private const val LONG_UP_MS = 5000L
 
         /** ANNAHME: Wird das Set so kurz nach dem Ablegen beendet, wurde das Handy weggelegt. */
-        private const val PUT_DOWN_MS = 5000L
         private const val FILTER_MS = 150.0
         private const val GAP_MS = 1000L
 
