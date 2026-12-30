@@ -75,7 +75,7 @@ internal class RepCounter(
         v.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (settings.countMode() != Settings.MODE_SENSOR && face.touch(SystemClock.uptimeMillis())) count()
+                    if ((proximity == null || settings.countMode() != Settings.MODE_SENSOR) && face.touch(SystemClock.uptimeMillis())) count()
                     true
                 }
                 MotionEvent.ACTION_UP -> {

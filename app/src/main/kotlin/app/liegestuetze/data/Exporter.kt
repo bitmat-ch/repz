@@ -34,10 +34,25 @@ object Exporter {
         out.use { it.write(bytes) }
     }
 
-    fun exists(c: Context, tree: Uri, name: String): Boolean = try {
-        find(c.contentResolver, tree, DocumentsContract.getTreeDocumentId(tree), name) != null
-    } catch (e: RuntimeException) {
-        false
+    /** Schreibt für jedes Training eine FIT-Datei, außer sie ist schon da. Liefert die Anzahl neuer Dateien. */
+    fun writeFitFiles(c: Context, tree: Uri, all: List<Session>): Int {
+        val existing = names(c.contentResolver, tree)
+        val missing = all.filter { FitWriter.fileName(it) !in existing }
+        for (s in missing) writeFit(c, tree, s)
+        return missing.size
+    }
+
+    private fun writeFit(c: Context, tree: Uri, s: Session) =
+        writeToTree(c, tree, FitWriter.fileName(s), "application/octet-stream", FitWriter.write(s))
+
+    /** Alle Dateinamen im Ordner. */
+    private fun names(cr: ContentResolver, tree: Uri): Set<String> {
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val out = mutableSetOf<String>()
+        cr.query(children, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { cur ->
+            while (cur.moveToNext()) cur.getString(0)?.let(out::add)
+        }
+        return out
     }
 
     private fun find(cr: ContentResolver, tree: Uri, treeId: String, name: String): Uri? {
@@ -52,7 +67,12 @@ object Exporter {
     }
 
     /** Wird nach jeder neuen Session aufgerufen. Fehler werden nur geloggt und als Status gemerkt. */
-    fun autoExport(c: Context, s: Session?) {
+    fun autoExport(c: Context, s: Session?) = export(c) { tree -> if (s != null) writeFit(c, tree, s) }
+
+    /** Von Hand angestoßen: auch FIT-Dateien früherer Trainings, die im Ordner noch fehlen. */
+    fun exportAll(c: Context) = export(c) { tree -> writeFitFiles(c, tree, SessionRepository.get(c).getSessions()) }
+
+    private fun export(c: Context, fit: (Uri) -> Unit) {
         val st = Settings(c)
         val tree = st.exportTree() ?: return
         thread {
@@ -61,7 +81,7 @@ object Exporter {
                 val all = SessionRepository.get(c).getSessions()
                 if (st.autoCsv()) writeToTree(c, t, CSV_NAME, "text/csv", CsvExport.build(c, all).toByteArray())
                 if (st.autoDetail()) writeToTree(c, t, DETAIL_NAME, "text/csv", CsvExport.buildDetail(c, all).toByteArray())
-                if (st.autoFit() && s != null) writeToTree(c, t, FitWriter.fileName(s), "application/octet-stream", FitWriter.write(s))
+                if (st.autoFit()) fit(t)
                 st.setExportStatus(System.currentTimeMillis(), null)
             } catch (e: Exception) {
                 Log.e("Exporter", "auto export failed", e)
