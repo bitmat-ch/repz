@@ -70,6 +70,9 @@ internal fun Context.heading(s: String): TextView = section(s, 22).apply {
 
 internal fun Context.note(s: String): TextView = label(s, 14, Ui.MUTED)
 
+/** Fließtext auf Info-Seiten. */
+internal fun Context.body(s: String): TextView = label(s, 15, Ui.TEXT).apply { setLineSpacing(0f, 1.15f) }
+
 internal fun Context.toggle(name: String, value: Boolean, onChange: (Boolean) -> Unit): Switch = Switch(this).apply {
     text = name
     setTextColor(Ui.TEXT)

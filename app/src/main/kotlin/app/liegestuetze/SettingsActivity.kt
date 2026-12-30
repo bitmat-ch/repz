@@ -46,8 +46,13 @@ class SettingsActivity : Activity() {
             addView(rowGroup(listOf(export, reset)))
             addView(heading("App"))
             addView(rowGroup(listOf(language, theme)))
-            addView(label("Version ${BuildInfo.VERSION}" + L.t(". Alle Daten bleiben lokal auf dem Gerät.", ". All data stays on this device."), 13, Ui.MUTED),
-                fillWidth(0, 20))
+            addView(heading(L.t("Hilfe", "Help")))
+            addView(rowGroup(listOf(
+                SettingsRow(context, L.t("Anleitung", "How to use repz")) { startActivity(Intent(context, HelpActivity::class.java)) }
+                    .apply { value(L.t("Bedienung Schritt für Schritt", "Step by step")) },
+                SettingsRow(context, L.t("Über repz", "About repz")) { startActivity(Intent(context, AboutActivity::class.java)) }
+                    .apply { value("Version ${BuildInfo.VERSION}") },
+            )))
         })
     }
 

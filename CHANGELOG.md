@@ -5,6 +5,10 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 
 ## [Unreleased]
 
+### Neu
+- Anleitung in der App (Einstellungen › Anleitung): vom Schnellstart bis zu Lösungen, wenn etwas nicht klappt.
+- Über repz (Einstellungen › Über repz): Version, Neuerungen, Fehler melden, Datenschutz und Lizenzen.
+
 ### Geändert
 - Einstellungen neu aufgeteilt: Eine kurze Übersicht zeigt alle aktuellen Werte, die Details stehen auf Unterseiten für Session, jede Übung und Export. Deine gespeicherten Einstellungen bleiben erhalten.
 - Export: Die Formate wählst du nur noch einmal, für den Export von Hand und den automatischen. Schlägt der automatische Export fehl, siehst du das schon in der Übersicht.
