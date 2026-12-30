@@ -320,7 +320,7 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
         guideBtn.text = "Tempo ${plan.tempoText()}"
         guideBtn.setTextColor(if (on) Ui.ON_ACCENT else Ui.MUTED)
         guideBtn.background = rounded(if (on) Ui.ACCENT else Ui.SURFACE, 22)
-        counter.setSlowest(if (on) (plan.tempo[0] + plan.tempo[2] + plan.tempo[3]) * 1000L else 0)
+        counter.setTempo(if (on) plan.tempo else null)
         if (on && phase == Phase.COUNTING && !held) {
             if (!guide.running()) guide.start(plan.tempo, Exercise.startsAtBottom(ex))
         } else {
@@ -331,10 +331,12 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
     private fun stopGuide() {
         guide.stop()
         guideLabel.text = ""
+        circle.level = -1f
     }
 
-    override fun onGuide(label: String, cycle: Int) {
-        guideLabel.text = "$label  ·  $cycle"
+    override fun onGuide(label: String, level: Float) {
+        if (guideLabel.text.toString() != label) guideLabel.text = label
+        circle.level = level
     }
 
     // Anzeige

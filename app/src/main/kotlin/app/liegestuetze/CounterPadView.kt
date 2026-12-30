@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
 import kotlin.math.max
@@ -40,6 +41,7 @@ internal class CounterPadView(c: Context) : View(c) {
     }
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
+    private val shape = Path()
     private var lit = false
 
     /** Große Zahl. */
@@ -66,6 +68,14 @@ internal class CounterPadView(c: Context) : View(c) {
     /** Fortschrittsbalken 0..1, negativ = keiner. */
     var progress = -1f
         set(v) {
+            field = v
+            invalidate()
+        }
+
+    /** Geführter Modus: Höhe des Oberkörpers 0..1 als steigende und sinkende Füllung, negativ = keine. */
+    var level = -1f
+        set(v) {
+            if (field == v) return
             field = v
             invalidate()
         }
@@ -105,6 +115,7 @@ internal class CounterPadView(c: Context) : View(c) {
 
         bg.color = if (lit) Ui.ACCENT_SOFT else if (counting) Ui.PAD else Ui.SURFACE
         c.drawRoundRect(rect, r, r, bg)
+        if (level >= 0) drawLevel(c, r)
         border.color = if (counting) Ui.ACCENT else Ui.LINE
         border.pathEffect = if (counting) DashPathEffect(floatArrayOf(10 * d, 7 * d), 0f) else null
         c.drawRoundRect(rect, r, r, border)
@@ -121,6 +132,21 @@ internal class CounterPadView(c: Context) : View(c) {
         val top = (free - numH - subH) / 2f
         c.drawText(main, w / 2f, top + numH, big)
         if (sub.isNotEmpty()) c.drawText(sub, w / 2f, top + numH + 30 * d, small)
+    }
+
+    /** Füllung bis zur Höhe [level], mit kräftiger Linie an der Oberkante. */
+    private fun drawLevel(c: Canvas, r: Float) {
+        val line = 6 * d
+        val y = rect.top + line / 2 + (rect.height() - line) * (1 - level)
+        shape.rewind()
+        shape.addRoundRect(rect, r, r, Path.Direction.CW)
+        c.save()
+        c.clipPath(shape)
+        bar.color = if (lit) Ui.ACCENT else Ui.ACCENT_SOFT
+        c.drawRect(rect.left, y, rect.right, rect.bottom, bar)
+        bar.color = Ui.ACCENT
+        c.drawRect(rect.left, y - line / 2, rect.right, y + line / 2, bar)
+        c.restore()
     }
 
     private fun drawFooter(c: Canvas, w: Float, h: Float): Float {

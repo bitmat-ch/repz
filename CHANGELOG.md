@@ -7,6 +7,10 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 
 ### Geändert
 - Sit-ups: Am Ende eines Sets wird nichts mehr automatisch abgezogen. Stimmt die Zahl nicht, z. B. weil das Weglegen des Handys mitgezählt hat, korrigierst du sie in der Pause und vor dem Speichern mit −1 / +1.
+- Geführter Modus: Eine Fläche steigt und sinkt im Tempo mit und zeigt, wo du gerade sein sollst. Dazu kommen 3 Sekunden Vorlauf, ein leiser Ton pro Sekunde und die Restsekunden jeder Phase. Das Tempo läuft über das ganze Set genau weiter.
+
+### Behoben
+- Liegestütze: Bei langsamen Wiederholungen konnten Näherungssensor und Nase dasselbe Absenken doppelt zählen.
 
 ## [1.0.0] – Vier Übungen
 

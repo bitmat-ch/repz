@@ -17,14 +17,14 @@ import android.view.View
 import android.widget.TextView
 import app.liegestuetze.data.Exercise
 import app.liegestuetze.data.Settings
+import kotlin.math.max
 import kotlin.math.min
 
 /**
  * Zählt Wiederholungen: Liegestütze über Berührung (Nasentipp) und/oder den Näherungssensor,
  * Sit-ups über die Bewegung ([SitupDetector]). Klimmzüge werden von Hand eingetragen,
  * Planks misst [HoldTimer]; hier kommen dann nur Ton und Vibration her.
- * Berührung und Näherungssensor teilen sich eine Sperrzeit, damit ein Tipp, bei dem das Gesicht
- * gleichzeitig den Sensor verdeckt, nur einmal zählt.
+ * Berührung und Näherungssensor wertet [FaceDetector] gemeinsam aus, damit ein Absenken nur einmal zählt.
  */
 internal class RepCounter(
     private val ctx: Context,
@@ -46,7 +46,10 @@ internal class RepCounter(
     private val situps = SitupDetector()
     private var tone: ToneGenerator? = null
     private var enabled = false
-    private var near = false
+    private val face = FaceDetector().apply {
+        enabled = false
+        minGap = settings.lockoutMs().toLong()
+    }
     private var lastRep = 0L
 
     var soundOn = settings.sound()
@@ -72,10 +75,18 @@ internal class RepCounter(
         v.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (settings.countMode() != Settings.MODE_SENSOR) rep()
+                    if (settings.countMode() != Settings.MODE_SENSOR && face.touch(SystemClock.uptimeMillis())) count()
                     true
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_MOVE -> true
+                MotionEvent.ACTION_UP -> {
+                    face.release()
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> true
+                MotionEvent.ACTION_CANCEL -> {
+                    face.release()
+                    false
+                }
                 else -> false
             }
         }
@@ -101,20 +112,28 @@ internal class RepCounter(
 
     fun setEnabled(e: Boolean) {
         enabled = e
+        face.enabled = e
+        face.reset()
         if (e) situps.reset()
     }
 
-    /** Sit-ups: Dauer aus dem geführten Tempo, 0 = kein Tempo. */
-    fun setSlowest(ms: Long) = situps.setSlowest(ms)
+    /** Geführtes Tempo {runter, unten, hoch, oben} in Sekunden, null = kein Tempo. */
+    fun setTempo(t: IntArray?) {
+        situps.setSlowest(if (t == null) 0 else (t[0] + t[2] + t[3]) * 1000L)
+        // Im Tempo ist die nächste Wiederholung frühestens nach dem halben Durchgang möglich: Wackeln unten zählt nicht doppelt.
+        face.minGap = max(settings.lockoutMs().toLong(), (t?.sum() ?: 0) * 500L)
+    }
 
-    private fun rep(): Boolean {
-        if (!enabled) return false
+    private fun rep() {
         val now = SystemClock.uptimeMillis()
-        if (now - lastRep < settings.lockoutMs()) return false
+        if (now - lastRep < settings.lockoutMs()) return
         lastRep = now
+        count()
+    }
+
+    private fun count() {
         beep(ToneGenerator.TONE_PROP_BEEP, 80)
         callback.onRep()
-        return true
     }
 
     fun beep(toneType: Int, ms: Int) {
@@ -146,8 +165,7 @@ internal class RepCounter(
     private fun onProximity(v: Float, max: Float) {
         val threshold = settings.proxThreshold()
         val isNear = if (threshold > 0) v < threshold else v < min(max, 5f)
-        if (isNear && !near) rep()
-        near = isNear
+        if (face.sensor(isNear, SystemClock.uptimeMillis())) count()
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
