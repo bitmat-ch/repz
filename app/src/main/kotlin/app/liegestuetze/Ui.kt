@@ -1,9 +1,11 @@
 package app.liegestuetze
 
+import android.annotation.TargetApi
 import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.os.Build
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -12,13 +14,18 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.AdapterView
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
+import android.window.OnBackInvokedDispatcher
 import app.liegestuetze.data.Settings
+import kotlin.math.max
 
 /**
  * Design „Nachtlauf“: Farben und Schrift. Die Farben hängen vom Hell-/Dunkelmodus ab und werden in [init] gesetzt,
@@ -99,13 +106,47 @@ object Ui {
             else -> false
         })
         a.setTheme(if (dark) R.style.Theme_Repz_Dark else R.style.Theme_Repz_Light)
-        with(a.window) {
-            statusBarColor = BG
-            navigationBarColor = BG
-            decorView.setBackgroundColor(BG)
-            decorView.systemUiVisibility = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        a.window.decorView.setBackgroundColor(BG)
+        systemBars(a.window)
+        if (Build.VERSION.SDK_INT >= 35) insets(a)
+    }
+
+    /** Leisten in der Hintergrundfarbe, Symbole passend zu hell oder dunkel. */
+    @Suppress("DEPRECATION")
+    private fun systemBars(w: Window) {
+        if (Build.VERSION.SDK_INT >= 35) {
+            w.isNavigationBarContrastEnforced = false // Leisten sind durchsichtig, darunter liegt BG
+        } else {
+            w.statusBarColor = BG
+            w.navigationBarColor = BG
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            w.insetsController?.setSystemBarsAppearance(if (dark) 0 else light, light)
+        } else {
+            w.decorView.systemUiVisibility = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         }
     }
+
+    /**
+     * Ab Android 15 reicht das Fenster unter Leisten, Kamera-Aussparung und Tastatur. Der Inhalt bekommt entsprechende
+     * Ränder. Auf Tablets, wo Android das Hochformat ignoriert, bleibt er höchstens [MAX_WIDTH] dp breit.
+     */
+    @TargetApi(35)
+    private fun insets(a: Activity) {
+        val content = a.findViewById<View>(android.R.id.content)
+        content.setOnApplyWindowInsetsListener { v, insets ->
+            val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+            val side = max(0, (a.windowManager.currentWindowMetrics.bounds.width() - a.dp(MAX_WIDTH)) / 2)
+            v.setPadding(max(i.left, side), i.top, max(i.right, side), i.bottom)
+            WindowInsets.CONSUMED
+        }
+        content.addOnLayoutChangeListener { v, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) v.post { v.requestApplyInsets() }
+        }
+    }
+
+    private const val MAX_WIDTH = 640
 
     /** Titelschrift (Sora); heavy = ExtraBold für Zahlen und Überschriften. */
     fun display(c: Context, heavy: Boolean): Typeface =
@@ -229,7 +270,15 @@ internal fun Context.horizontal(): LinearLayout = LinearLayout(this).apply {
     gravity = Gravity.CENTER_VERTICAL
 }
 
+/**
+ * Eigene Aktion für Zurück-Taste und Zurück-Geste. Ab Android 13 kommt sie nur noch hier an, davor über onBackPressed().
+ */
+internal fun Activity.onBack(action: () -> Unit) {
+    if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { action() }
+}
+
 /** Kopfzeile mit rundem Zurück-Knopf und Titel. */
+@Suppress("DEPRECATION") // ruft in jeder Android-Version die Zurück-Aktion des Bildschirms auf
 internal fun Activity.topBar(text: String): LinearLayout = horizontal().apply {
     pad(16, 16, 16, 8)
     addView(roundButton("‹", L.t("Zurück", "Back"), 26).onClick { onBackPressed() })

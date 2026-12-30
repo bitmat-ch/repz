@@ -48,6 +48,7 @@ class MaxTestActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
     override fun onCreate(b: Bundle?) {
         Ui.init(this)
         super.onCreate(b)
+        onBack(::leave)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         settings = Settings(this)
         ex = settings.exercise()
@@ -258,8 +259,13 @@ class MaxTestActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
         finish()
     }
 
-    override fun onBackPressed() {
-        if (done || (count == 0 && !hold.holding())) return super.onBackPressed()
+    @SuppressLint("GestureBackNavigation") // siehe onBack
+    @Deprecated("Nur bis Android 12, danach onBack")
+    override fun onBackPressed() = leave()
+
+    /** Zurück: laufendes Training nicht ohne Rückfrage verlassen. */
+    private fun leave() {
+        if (done || (count == 0 && !hold.holding())) return finish()
         AlertDialog.Builder(this)
             .setTitle(L.t("Test abbrechen?", "Cancel test?"))
             .setMessage(L.t("Das Ergebnis wird nicht gespeichert.", "The result will not be saved."))
