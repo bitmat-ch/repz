@@ -13,12 +13,12 @@ val ksPass: String? = providers.environmentVariable("KS_PASS").orNull?.takeIf { 
 
 android {
     namespace = "app.liegestuetze"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.liegestuetze" // nie ändern, sonst kein Update über ältere Versionen
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersion
     }

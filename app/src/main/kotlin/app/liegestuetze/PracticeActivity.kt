@@ -49,6 +49,7 @@ class PracticeActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
     override fun onCreate(b: Bundle?) {
         Ui.init(this)
         super.onCreate(b)
+        onBack(::leave)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val settings = Settings(this)
         ex = settings.exercise()
@@ -74,7 +75,7 @@ class PracticeActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
 
     private fun header(): LinearLayout = horizontal().apply {
         pad(16, 16, 16, 0)
-        addView(roundButton("✕", L.t("Beenden", "Close")).onClick(::onBackPressed))
+        addView(roundButton("✕", L.t("Beenden", "Close")).onClick(::leave))
         addView(label(L.t("Freies Set · ", "Open set · ") + Exercise.name(ex), 15, Ui.MUTED, true).apply {
             pad(12, 0, 8, 0)
             isSingleLine = true
@@ -249,7 +250,12 @@ class PracticeActivity : Activity(), RepCounter.Callback, HoldTimer.Listener {
         finish()
     }
 
-    override fun onBackPressed() {
+    @SuppressLint("GestureBackNavigation") // siehe onBack
+    @Deprecated("Nur bis Android 12, danach onBack")
+    override fun onBackPressed() = leave()
+
+    /** Zurück: laufendes Training nicht ohne Rückfrage verlassen. */
+    private fun leave() {
         endSet()
         if (count == 0 && sets.isEmpty()) return finish()
         AlertDialog.Builder(this)

@@ -94,6 +94,7 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
     override fun onCreate(b: Bundle?) {
         Ui.init(this)
         super.onCreate(b)
+        onBack(::leave)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         settings = Settings(this)
         ex = settings.exercise()
@@ -136,7 +137,7 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
         }
         return horizontal().apply {
             pad(16, 16, 16, 0)
-            addView(roundButton("✕", L.t("Session beenden", "End session")).onClick(::onBackPressed))
+            addView(roundButton("✕", L.t("Session beenden", "End session")).onClick(::leave))
             addView(title, weight())
             addView(guideBtn, params(WRAP, 44))
             addView(soundButton(counter), params(WRAP, 44, left = 6))
@@ -476,7 +477,12 @@ class WorkoutActivity : Activity(), RepCounter.Callback, TempoGuide.Listener, Ho
         saved = it
     }
 
-    override fun onBackPressed() {
+    @SuppressLint("GestureBackNavigation") // siehe onBack
+    @Deprecated("Nur bis Android 12, danach onBack")
+    override fun onBackPressed() = leave()
+
+    /** Zurück: laufendes Training nicht ohne Rückfrage verlassen. */
+    private fun leave() {
         if (phase == Phase.DONE || saved != null) return finish()
         if (hold.holding()) endHold(hold.seconds()) // gehaltene Zeit nicht verlieren
         if (reps.sum() == 0) return finish()
