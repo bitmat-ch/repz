@@ -25,6 +25,12 @@ class Settings(c: Context) {
     fun sound(): Boolean = p.getBoolean("sound", true)
     fun setSound(b: Boolean) = edit { putBoolean("sound", b) }
 
+    /** Welche Töne, wenn [sound] an ist: bei jeder gezählten Wiederholung und/oder Signale (Pause, Set-Ziel, Tempo, Planks). */
+    fun repSound(): Boolean = p.getBoolean("repSound", true)
+    fun setRepSound(b: Boolean) = edit { putBoolean("repSound", b) }
+    fun signalSound(): Boolean = p.getBoolean("signalSound", true)
+    fun setSignalSound(b: Boolean) = edit { putBoolean("signalSound", b) }
+
     fun vibrate(): Boolean = p.getBoolean("vibrate", true)
     fun setVibrate(b: Boolean) = edit { putBoolean("vibrate", b) }
 
@@ -97,6 +103,10 @@ class Settings(c: Context) {
         putLong("exportTime", time)
         putString("exportError", error)
     }
+
+    /** Zeitpunkt der letzten Sicherung (epoch millis), 0 = noch keine. */
+    fun backupTime(): Long = p.getLong("backupTime", 0)
+    fun setBackupTime(time: Long) = edit { putLong("backupTime", time) }
 
     /** Alles außer Sprache und Erscheinungsbild zurücksetzen. */
     fun clearAll() {

@@ -106,7 +106,7 @@ object ReminderDialog {
         return String.format(Locale.GERMANY, "%02d:%02d", s.hour, s.minute) + "  ·  " + days
     }
 
-    private fun requestNotificationPermission(a: Activity) {
+    internal fun requestNotificationPermission(a: Activity) {
         if (Build.VERSION.SDK_INT >= 33 && a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_REQUEST)
         }

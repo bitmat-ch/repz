@@ -132,12 +132,13 @@ internal class RepCounter(
     }
 
     private fun count() {
-        beep(ToneGenerator.TONE_PROP_BEEP, 80)
+        if (soundOn && settings.repSound()) tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 80)
         callback.onRep()
     }
 
+    /** Signal, z. B. am Pausenende, beim Set-Ziel oder im geführten Tempo. */
     fun beep(toneType: Int, ms: Int) {
-        if (soundOn) tone?.startTone(toneType, ms)
+        if (soundOn && settings.signalSound()) tone?.startTone(toneType, ms)
     }
 
     fun vibrate(ms: Long) {

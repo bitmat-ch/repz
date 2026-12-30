@@ -47,6 +47,22 @@ class SessionRepository private constructor(private val context: Context) {
         notifyListeners()
     }
 
+    /** Alle Trainings ersetzen (Sicherung). false = nicht gespeichert, die bisherigen bleiben. */
+    fun replace(all: List<Session>): Boolean {
+        synchronized(this) {
+            val before = sessions.toList()
+            sessions.clear()
+            sessions.addAll(all)
+            if (!save()) {
+                sessions.clear()
+                sessions.addAll(before)
+                return false
+            }
+        }
+        notifyListeners()
+        return true
+    }
+
     @Synchronized
     fun addListener(l: Listener) {
         listeners.add(l)
@@ -75,7 +91,7 @@ class SessionRepository private constructor(private val context: Context) {
     }
 
     /** Erst in eine Hilfsdatei schreiben, dann umbenennen: So bleibt bei einem Abbruch die alte Datei ganz. */
-    private fun save() {
+    private fun save(): Boolean {
         try {
             val arr = JSONArray()
             sessions.forEach { arr.put(it.toJson()) }
@@ -84,12 +100,14 @@ class SessionRepository private constructor(private val context: Context) {
                 out.write(arr.toString().toByteArray())
                 out.fd.sync()
             }
-            if (!tmp.renameTo(file)) Log.e(TAG, "rename failed")
+            if (tmp.renameTo(file)) return true
+            Log.e(TAG, "rename failed")
         } catch (e: IOException) {
             Log.e(TAG, "save failed", e)
         } catch (e: JSONException) {
             Log.e(TAG, "save failed", e)
         }
+        return false
     }
 
     companion object {

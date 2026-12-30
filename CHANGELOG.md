@@ -6,6 +6,8 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 ## [Unreleased]
 
 ### Neu
+- Sicherung (Einstellungen › Sicherung): Trainings, Level, Pläne, Ziele und Einstellungen in einer Datei speichern und wiederherstellen, z. B. auf einem neuen Handy.
+- Töne getrennt schaltbar (Einstellungen › Session): Ton bei jeder Wiederholung und Signale wie Pausenende oder Set-Ziel.
 - Anleitung in der App (Einstellungen › Anleitung): vom Schnellstart bis zu Lösungen, wenn etwas nicht klappt.
 - Über repz (Einstellungen › Über repz): Version, Neuerungen, Fehler melden, Datenschutz und Lizenzen.
 
@@ -17,6 +19,7 @@ Ein Abschnitt `## [x.y.z]` ist zugleich der Text des GitHub-Release, wenn der Ta
 - Sit-ups: Am Ende eines Sets wird nichts mehr automatisch abgezogen. Stimmt die Zahl nicht, z. B. weil das Weglegen des Handys mitgezählt hat, korrigierst du sie in der Pause und vor dem Speichern mit −1 / +1.
 - Geführter Modus: Eine Fläche steigt und sinkt im Tempo mit und zeigt, wo du gerade sein sollst. Dazu kommen 3 Sekunden Vorlauf, ein leiser Ton pro Sekunde und die Restsekunden jeder Phase. Das Tempo läuft über das ganze Set genau weiter.
 - repz ist jetzt auf Android 17 ausgerichtet (Android 8 und neuer bleiben unterstützt). Beim Training fragt auch die Zurück-Geste nach, bevor etwas verloren geht. Auf Tablets und Foldables bleibt ein Training beim Drehen erhalten.
+- Daten löschen: repz bietet vorher eine Sicherung an und warnt, wenn der nächste automatische Export die CSV-Dateien im Export-Ordner überschreibt.
 
 ### Behoben
 - Liegestütze: Bei langsamen Wiederholungen konnten Näherungssensor und Nase dasselbe Absenken doppelt zählen.
