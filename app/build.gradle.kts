@@ -2,8 +2,8 @@ plugins {
     id("com.android.application")
 }
 
-// Die Version steht nur in BuildInfo.java. versionCode muss mit jedem Release steigen: 0.5.0 -> 500, 1.2.3 -> 10203
-val appVersion: String = providers.fileContents(layout.projectDirectory.file("src/main/java/app/liegestuetze/BuildInfo.java"))
+// Die Version steht nur in BuildInfo.kt. versionCode muss mit jedem Release steigen: 0.5.0 -> 500, 1.2.3 -> 10203
+val appVersion: String = providers.fileContents(layout.projectDirectory.file("src/main/kotlin/app/liegestuetze/BuildInfo.kt"))
     .asText.get().let { Regex("VERSION = \"(\\d+\\.\\d+\\.\\d+)\"").find(it) }?.groupValues?.get(1)
     ?: error("BuildInfo.VERSION fehlt oder ist nicht MAJOR.MINOR.PATCH")
 val appVersionCode = appVersion.split(".").map(String::toInt).let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }

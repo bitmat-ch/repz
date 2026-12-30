@@ -1,36 +1,34 @@
 package app.liegestuetze.data
 
 import org.json.JSONArray
-import org.json.JSONException
 import org.json.JSONObject
 
 /** Ein abgeschlossener Trainings- oder Praxis-Lauf. */
-class Session @JvmOverloads constructor(
-    @JvmField val id: Long,
+class Session(
+    val id: Long,
     /** epoch millis */
-    @JvmField val startedAt: Long,
+    val startedAt: Long,
     /** TRAINING | PRAXIS | TEST */
-    @JvmField val type: String,
+    val type: String,
     /** z.B. "4-1-H", null bei PRAXIS */
-    @JvmField val planId: String?,
+    val planId: String?,
     /** tatsächlich geschaffte Wiederholungen (Planks: Sekunden) je Satz */
-    @JvmField val sets: IntArray,
+    val sets: IntArray,
     /** Zielwerte je Satz (leer bei PRAXIS) */
-    @JvmField val targets: IntArray,
+    val targets: IntArray,
     /** siehe [Exercise.all] */
-    @JvmField val exercise: String = Exercise.PUSHUP,
+    val exercise: String = Exercise.PUSHUP,
     // Metriken (ab 0.4; bei älteren Daten 0 bzw. leer)
     /** epoch millis, 0 = unbekannt */
-    @JvmField val endedAt: Long = 0,
+    val endedAt: Long = 0,
     /** Beginn je Satz (epoch millis) */
-    @JvmField val setStart: LongArray = LongArray(0),
+    val setStart: LongArray = LongArray(0),
     /** Ende je Satz */
-    @JvmField val setEnd: LongArray = LongArray(0),
+    val setEnd: LongArray = LongArray(0),
     /** Zeitstempel jeder gezählten Wiederholung je Satz (leer bei manueller Eingabe) */
-    @JvmField val repTimes: Array<LongArray> = emptyArray(),
+    val repTimes: Array<LongArray> = emptyArray(),
 ) {
     /** Name des Levels bzw. der Plan-Einheit zum Zeitpunkt der Session (seit 0.6.0, sonst null). */
-    @JvmField
     var planName: String? = null
 
     fun total(): Int = sets.sum()
@@ -78,7 +76,6 @@ class Session @JvmOverloads constructor(
         const val PRAXIS = "PRAXIS"
         const val TEST = "TEST"
 
-        @Throws(JSONException::class)
         internal fun fromJson(o: JSONObject): Session {
             val reps = o.optJSONArray("repTimes")
             return Session(

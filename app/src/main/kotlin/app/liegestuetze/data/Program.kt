@@ -11,34 +11,32 @@ import kotlin.math.roundToInt
  * Der Standardplan (id [STANDARD]) hat keine eigenen Einheiten, er führt durch die eingebauten Level.
  */
 class Program(
-    @JvmField val id: String,
-    @JvmField val exercise: String,
-    @JvmField val name: String,
-    @JvmField val schedule: Schedule,
-    @JvmField val steps: List<Step>,
+    val id: String,
+    val exercise: String,
+    val name: String,
+    val schedule: Schedule,
+    val steps: List<Step>,
     /** Ziel: Wiederholungen bzw. Sekunden am Stück (0 = keins). */
-    @JvmField val goal: Int,
+    val goal: Int,
     /** Maximum, auf dem der Plan berechnet wurde (0 = unbekannt). */
-    @JvmField val baseMax: Int,
+    val baseMax: Int,
     /** Einheit wiederholen, wenn nicht alle Ziele erreicht wurden. */
-    @JvmField val repeatOnFail: Boolean,
+    val repeatOnFail: Boolean,
 ) {
     /** Eine Einheit des Plans. [test] = Max-Check statt Session. */
-    class Step @JvmOverloads constructor(
+    class Step(
         week: Int,
-        @JvmField val targets: IntArray,
-        @JvmField val rest: Int,
-        @JvmField val open: Boolean,
-        @JvmField val test: Boolean,
+        val targets: IntArray,
+        val rest: Int,
+        val open: Boolean,
+        val test: Boolean,
         /** Art der Einheit (Index in [Presets]), -1 = frei/unbekannt. */
-        @JvmField val kind: Int,
+        val kind: Int,
         expect: Int = 0,
     ) {
-        @JvmField
         val week: Int = max(1, week)
 
         /** Geschätztes Maximum am Stück zu dieser Einheit (0 = unbekannt), für die Anpassung nach Max-Checks. */
-        @JvmField
         val expect: Int = max(0, expect)
 
         fun total(): Int = targets.sum()
@@ -69,7 +67,6 @@ class Program(
             .put("expect", expect)
 
         companion object {
-            @JvmStatic
             fun maxCheck(week: Int, expect: Int): Step = Step(week, IntArray(0), 0, false, true, -1, expect)
 
             internal fun fromJson(o: JSONObject) = Step(

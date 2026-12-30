@@ -51,22 +51,18 @@ object Presets {
     /** Gültige Nummern der Vorlagen. */
     internal val indices: IntRange get() = SHORT_DE.indices
 
-    @JvmStatic
     fun names(): Array<String> = if (L.en()) NAMES_EN else NAMES
 
-    @JvmStatic
     fun shortName(i: Int): String = if (L.en()) SHORT_EN[i] else SHORT_DE[i]
 
-    @JvmStatic
     fun descriptions(): Array<String> = if (L.en()) DESCRIPTIONS_EN else DESCRIPTIONS
 
     class Result internal constructor(
-        @JvmField val targets: IntArray,
-        @JvmField val rest: Int,
-        @JvmField val open: Boolean,
+        val targets: IntArray,
+        val rest: Int,
+        val open: Boolean,
     )
 
-    @JvmStatic
     fun build(preset: Int, max: Int, exercise: String): Result {
         val pull = exercise == Exercise.PULLUP
         val base = max(1, max)

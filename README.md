@@ -25,9 +25,9 @@ Auf der Kommandozeile muss `ANDROID_HOME` auf das Android SDK zeigen, fehlende S
     ./gradlew testDebugUnitTest          # Tests
     KS_PASS=... ./gradlew assembleRelease  # signiert -> app/build/outputs/apk/release/app-release.apk
 
-Unter Windows `gradlew.bat` statt `./gradlew`. Version und `versionCode` kommen aus `BuildInfo.java`.
+Unter Windows `gradlew.bat` statt `./gradlew`. Version und `versionCode` kommen aus `BuildInfo.kt`.
 Reine Framework-Views, außer der Kotlin-Standardbibliothek keine Bibliotheken in der App.
-Daten und Logik sind in Kotlin (`app/src/main/kotlin`), die Bildschirme noch in Java (`app/src/main/java`).
+Alles in Kotlin (`app/src/main/kotlin`): Daten und Logik in `data/`, Bausteine der Oberfläche in `Ui.kt`, ein Bildschirm pro `…Activity.kt`.
 
 Signiert mit keystore/release.jks (oder `KEYSTORE=<Pfad>`, Schlüssel-Alias `app`, nicht im Repo, Passwort per KS_PASS=... übergeben). Für Updates immer denselben Keystore verwenden,
 sonst lässt Android das Update nicht über die alte Version installieren.
@@ -35,7 +35,7 @@ sonst lässt Android das Update nicht über die alte Version installieren.
 ## Release
 Releases baut GitHub Actions (`.github/workflows/release.yml`), nicht der eigene Rechner:
 
-1. Version in `BuildInfo.java` setzen und die Änderungen in `CHANGELOG.md` unter `## [x.y.z]` eintragen (aus `[Unreleased]` verschieben).
+1. Version in `BuildInfo.kt` setzen und die Änderungen in `CHANGELOG.md` unter `## [x.y.z]` eintragen (aus `[Unreleased]` verschieben).
 2. Committen, dann Tag pushen: `git tag v1.0.0 && git push origin v1.0.0`
 3. Der Workflow prüft, dass Tag, `BuildInfo.VERSION` und Changelog zusammenpassen, baut und signiert die APK
    und legt ein GitHub-Release mit `repz-x.y.z.apk` und dem Changelog-Abschnitt als Text an.
@@ -58,7 +58,7 @@ Was sich wann geändert hat: [CHANGELOG.md](CHANGELOG.md), Downloads unter [Rele
 - Klimmzug-Niveaus: Liegestütz-Werte x 0,35 (geschätzt, mit ≈ markiert, frei änderbar). Start: Niveau 1-1 (Normal).
 - Sit-up-Niveaus: gleiche Werte wie Liegestütze (geschätzt, mit ≈ markiert). Start: Niveau 1-1 (Normal). Pausen, Vorlagen und Zuwachs wie bei Liegestützen.
 - Planks: Werte sind Sekunden. Niveaus = Liegestütz-Werte × 3 s, auf 5 s gerundet, mind. 10 s (geschätzt). Zuwachs im Plan mit den Grenzen 45, 90 und 150 s, mindestens +5 s pro Woche. 5 s Countdown vor jedem Set.
-- Sit-ups zählen: Oberkörper über 55° gegenüber der Startlage, dann zurück unter 25°. Gezählt wird beim Ablegen, damit Hinlegen und Aufstehen nicht zählen. Dauert es vom Aufrichten bis zum Ablegen über 5 s (im geführten Modus länger als das Tempo), oder wird das Set innerhalb von 5 s nach dem Ablegen beendet, ohne das Handy wieder anzuheben, war es das Handy und zählt nicht. Winkel und Zeiten sind Startwerte.
+- Sit-ups zählen: Oberkörper über 55° gegenüber der Startlage, dann zurück unter 25°. Gezählt wird beim Ablegen, damit Hinlegen und Aufstehen nicht zählen. Dauert es vom Aufrichten bis zum Ablegen über 5 s (im geführten Modus länger als das Tempo), war es das Handy und zählt nicht. Schnelles Weglegen am Ende kann mitzählen: In der Pause und vor dem Speichern lässt sich die Zahl mit −1 / +1 korrigieren. Winkel und Zeiten sind Startwerte.
 - Letzter Satz der eingebauten Niveaus ist offen ("mindestens").
 - Kalorien: 0,4 kcal pro Liegestütz, 1 kcal pro Klimmzug, 0,3 kcal pro Sit-up, 0,06 kcal pro Sekunde Plank.
 - Zählsperre 600 ms, damit Tipp und Sensor nicht doppelt zählen.

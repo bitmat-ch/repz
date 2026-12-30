@@ -29,13 +29,11 @@ object ProgramGenerator {
     const val MAX_WEEKS = 26
 
     /** Stil 0 = gemischt (empfohlen), 1..5 = nur eine Vorlage aus [Presets] (Index stil-1). */
-    @JvmStatic
     fun styleNames(): Array<String> = arrayOf(
         L.t("Gemischt: Stufen, Volumen, Pyramide, Kraft (empfohlen)", "Mixed: steps, volume, pyramid, strength (recommended)"),
         *Presets.names(),
     )
 
-    @JvmStatic
     fun styleDescription(style: Int): String =
         if (style == 0) {
             L.t("Wechselt über die Woche zwischen Stufen-, Volumen-, Pyramiden- und Kraft-Tag. Jede 4. Woche leichter, danach Max-Check. Die Werte wachsen von Woche zu Woche bis zum Ziel.",
@@ -66,7 +64,6 @@ object ProgramGenerator {
     private fun minGain(exercise: String): Double = if (exercise == Exercise.PULLUP) 0.34 else Exercise.step(exercise).toDouble()
 
     /** Geschätzte Wochen bis zum Ziel, ohne Obergrenze (inkl. leichter Wochen). */
-    @JvmStatic
     fun weeksToGoal(max: Int, goal: Int, exercise: String, perWeek: Int): Int {
         val base = max(1, max)
         if (goal <= base) return 1
@@ -92,7 +89,6 @@ object ProgramGenerator {
         else -> intArrayOf(0, 1, 2, 3, 2, 1, 2)
     }
 
-    @JvmStatic
     fun generate(id: String, exercise: String, max: Int, goal: Int, style: Int, schedule: Schedule, name: String): Program {
         val base = max(1, max)
         val target = if (goal <= base) base + max(1, (base * 0.2f).roundToInt()) else goal
