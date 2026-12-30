@@ -26,7 +26,8 @@ Auf der Kommandozeile muss `ANDROID_HOME` auf das Android SDK zeigen, fehlende S
     KS_PASS=... ./gradlew assembleRelease  # signiert -> app/build/outputs/apk/release/app-release.apk
 
 Unter Windows `gradlew.bat` statt `./gradlew`. Version und `versionCode` kommen aus `BuildInfo.java`.
-Reine Framework-Views, keine Bibliotheken in der App.
+Reine Framework-Views, außer der Kotlin-Standardbibliothek keine Bibliotheken in der App.
+Daten und Logik sind in Kotlin (`app/src/main/kotlin`), die Bildschirme noch in Java (`app/src/main/java`).
 
 Signiert mit keystore/release.jks (oder `KEYSTORE=<Pfad>`, Schlüssel-Alias `app`, nicht im Repo, Passwort per KS_PASS=... übergeben). Für Updates immer denselben Keystore verwenden,
 sonst lässt Android das Update nicht über die alte Version installieren.
