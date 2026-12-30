@@ -12,8 +12,6 @@ import app.liegestuetze.data.CsvExport
 import app.liegestuetze.data.Exporter
 import app.liegestuetze.data.SessionRepository
 import app.liegestuetze.data.Settings
-import java.io.FileNotFoundException
-import java.io.IOException
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -213,14 +211,7 @@ class ExportActivity : Activity() {
     }
 
     private fun writeCsv(uri: Uri, csv: String) {
-        val out = try {
-            contentResolver.openOutputStream(uri, "wt")
-        } catch (e: IllegalArgumentException) {
-            contentResolver.openOutputStream(uri)
-        } catch (e: FileNotFoundException) {
-            contentResolver.openOutputStream(uri)
-        } ?: throw IOException("no stream")
-        out.use { it.write(csv.toByteArray()) }
+        Exporter.write(contentResolver, uri, csv.toByteArray())
         toast(L.t("CSV gespeichert", "CSV saved"))
     }
 

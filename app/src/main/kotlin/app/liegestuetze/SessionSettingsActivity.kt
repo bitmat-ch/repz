@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.widget.LinearLayout
 import android.widget.SeekBar
+import android.widget.Switch
 import app.liegestuetze.data.Settings
 
 /** Einstellungen, die für jede Session gelten: Tempo, Auto-Pause, Ton, Vibration und Zählsperre. */
@@ -23,12 +24,43 @@ class SessionSettingsActivity : Activity() {
             addView(note(L.t("Wie lang die Pause ist, stellst du beim Level ein.", "Set the length of the rest in the level.")))
 
             addView(heading(L.t("Rückmeldung", "Feedback")))
-            addView(toggle(L.t("Töne", "Sounds"), s.sound(), s::setSound))
-            addView(note(L.t("Beim Zählen, im geführten Tempo, am Pausenende und bei Planks.", "When counting, in guided tempo, at the end of a rest and for planks.")))
+            addSounds(this)
             addView(toggle("Vibration", s.vibrate(), s::setVibrate), fillWidth(0, 8))
             addView(note(L.t("Beim Set-Ziel und am Pausenende.", "At the set goal and at the end of a rest.")))
             addLockout(this)
         })
+    }
+
+    /** Hauptschalter (wie „Ton an“ im Training) und darunter, welche Töne es sind. */
+    private fun addSounds(c: LinearLayout) = with(c) {
+        lateinit var all: Switch
+        lateinit var rep: Switch
+        lateinit var signal: Switch
+        // Beide aus ist dasselbe wie „Töne“ aus. Beim nächsten Einschalten sind wieder beide an.
+        fun changed() {
+            if (s.repSound() || s.signalSound()) return
+            all.isChecked = false
+            s.setRepSound(true)
+            s.setSignalSound(true)
+            rep.isChecked = true
+            signal.isChecked = true
+        }
+        rep = toggle(L.t("Bei jeder Wiederholung", "On every rep"), s.repSound()) { s.setRepSound(it); changed() }
+        signal = toggle(L.t("Signale", "Signals"), s.signalSound()) { s.setSignalSound(it); changed() }
+        val details = vertical().apply {
+            pad(18, 0, 0, 0)
+            addView(rep)
+            addView(signal)
+            addView(note(L.t("Set-Ziel, Pausenende, Peak, geführtes Tempo, Planks und Bereit-Ton bei Sit-ups.",
+                "Set goal, end of rest, peak, guided tempo, planks and the ready beep for sit-ups.")))
+            showIf(s.sound())
+        }
+        all = toggle(L.t("Töne", "Sounds"), s.sound()) {
+            s.setSound(it)
+            details.showIf(it)
+        }
+        addView(all)
+        addView(details)
     }
 
     /** Zählsperre, einstellbar in Schritten von 50 ms. */

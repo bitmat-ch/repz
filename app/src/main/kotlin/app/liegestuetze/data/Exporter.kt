@@ -24,6 +24,11 @@ object Exporter {
         val target = find(cr, tree, treeId, name)
             ?: DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, treeId), mime, name)
             ?: throw IOException("createDocument failed")
+        write(cr, target, bytes)
+    }
+
+    /** Inhalt einer Datei ersetzen. "wt" kürzt sie dabei, manche Anbieter kennen den Modus aber nicht. */
+    fun write(cr: ContentResolver, target: Uri, bytes: ByteArray) {
         val out = try {
             cr.openOutputStream(target, "wt")
         } catch (e: IllegalArgumentException) {

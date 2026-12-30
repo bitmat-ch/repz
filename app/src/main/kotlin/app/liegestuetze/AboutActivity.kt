@@ -37,8 +37,8 @@ class AboutActivity : Activity() {
             addView(heading(L.t("Datenschutz", "Privacy")))
             addView(body(L.t("repz hat keinen Zugriff aufs Internet und sendet keine Daten. Deine Trainings, Pläne und Einstellungen liegen auf diesem Handy.",
                 "repz has no internet access and sends no data. Your workouts, plans and settings are stored on this phone.")))
-            addView(body(L.t("Ist in Android die Sicherung eingeschaltet, kann Android die App-Daten in deinem Google-Konto sichern. Exportierte Dateien landen dort, wo du sie speicherst.",
-                "If backup is turned on in Android, Android may back up the app data to your Google account. Exported files go where you save them.")), fillWidth(0, 8))
+            addView(body(L.t("Ist in Android die Sicherung eingeschaltet, kann Android die App-Daten in deinem Google-Konto sichern. Exporte und Sicherungen landen dort, wo du sie speicherst.",
+                "If backup is turned on in Android, Android may back up the app data to your Google account. Exports and backups go where you save them.")), fillWidth(0, 8))
             addView(body(L.t("Berechtigungen: Vibration, Benachrichtigungen für die Erinnerung und Start nach dem Neustart, damit die Erinnerung weiter kommt.",
                 "Permissions: vibration, notifications for the reminder, and starting after a reboot so the reminder keeps working.")), fillWidth(0, 8))
 

@@ -21,20 +21,26 @@ class SettingsActivity : Activity() {
     private lateinit var exercises: Map<String, SettingsRow>
     private lateinit var reminder: SettingsRow
     private lateinit var export: SettingsRow
+    private lateinit var backup: SettingsRow
     private lateinit var reset: SettingsRow
     private lateinit var language: SettingsRow
     private lateinit var theme: SettingsRow
+
+    /** Nach dem Sichern geht es mit dieser Auswahl beim Löschen weiter (true = alles). */
+    private var resetAll = false
 
     override fun onCreate(b: Bundle?) {
         Ui.init(this)
         super.onCreate(b)
         s = Settings(this)
+        resetAll = b?.getBoolean(STATE_RESET_ALL) ?: false
         session = SettingsRow(this, "Session") { startActivity(Intent(this, SessionSettingsActivity::class.java)) }
         exercises = Exercise.all().associateWith { ex ->
             SettingsRow(this, Exercise.name(ex)) { startActivity(ExerciseSettingsActivity.intent(this, ex)) }
         }
         reminder = SettingsRow(this, L.t("Erinnerung", "Reminder")) { ReminderDialog.show(this, ::refresh) }
         export = SettingsRow(this, "Export") { startActivity(Intent(this, ExportActivity::class.java)) }
+        backup = SettingsRow(this, L.t("Sicherung", "Backup")) { startActivity(Intent(this, BackupActivity::class.java)) }
         reset = SettingsRow(this, L.t("Daten löschen", "Delete data"), ::confirmReset).apply { danger() }
         language = SettingsRow(this, L.t("Sprache", "Language"), ::chooseLanguage)
         theme = SettingsRow(this, L.t("Erscheinungsbild", "Appearance"), ::chooseTheme)
@@ -43,7 +49,7 @@ class SettingsActivity : Activity() {
             addView(heading("Training"))
             addView(rowGroup(listOf(session) + exercises.values + reminder))
             addView(heading(L.t("Daten", "Data")))
-            addView(rowGroup(listOf(export, reset)))
+            addView(rowGroup(listOf(backup, export, reset)))
             addView(heading("App"))
             addView(rowGroup(listOf(language, theme)))
             addView(heading(L.t("Hilfe", "Help")))
@@ -56,6 +62,11 @@ class SettingsActivity : Activity() {
         })
     }
 
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putBoolean(STATE_RESET_ALL, resetAll)
+    }
+
     override fun onResume() {
         super.onResume()
         refresh()
@@ -64,7 +75,12 @@ class SettingsActivity : Activity() {
     private fun refresh() {
         session.value(listOfNotNull(
             if (s.guided()) "Tempo" else null,
-            if (s.sound()) L.t("Ton", "Sound") else null,
+            when {
+                !s.sound() -> null
+                !s.signalSound() -> L.t("Zählton", "Rep sound")
+                !s.repSound() -> L.t("Signale", "Signals")
+                else -> L.t("Ton", "Sound")
+            },
             if (s.vibrate()) "Vibration" else null,
             if (s.autoAdvance()) L.t("Auto-Pause", "Auto rest") else null,
         ).joinToString(", ").ifEmpty { L.t("Ohne Ton, Vibration und Auto-Pause", "No sound, vibration or auto rest") })
@@ -78,6 +94,7 @@ class SettingsActivity : Activity() {
             s.exportTree() != null -> L.t("Automatisch nach jedem Training", "Automatic after every workout")
             else -> L.t("CSV und FIT", "CSV and FIT")
         }, warn = failed)
+        backup.value(backupSummary())
         reset.value("")
         language.value(LANGUAGES.firstOrNull { it == s.language() }.let(::languageName))
         theme.value(themeName(s.theme()))
@@ -131,10 +148,6 @@ class SettingsActivity : Activity() {
             .show()
     }
 
-    /** Startseite neu öffnen, damit alle Bildschirme die Änderung zeigen. */
-    private fun openHome() = startActivity(Intent(this, MainActivity::class.java)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-
     private fun restart() {
         openHome()
         startActivity(Intent(this, SettingsActivity::class.java))
@@ -156,18 +169,33 @@ class SettingsActivity : Activity() {
 
     private fun reallyReset(all: Boolean) {
         val n = SessionRepository.get(this).getSessions().size
+        // Beim Löschen von allem geht auch der Export-Ordner vergessen, dann überschreibt nichts mehr die Dateien.
+        val overwrites = !all && s.exportTree() != null && (s.autoCsv() || s.autoDetail())
+        val warning = if (!overwrites) "" else L.t("\n\nAchtung: Der nächste automatische Export überschreibt die CSV-Dateien im Export-Ordner. Dann fehlen diese Trainings auch dort.",
+            "\n\nCaution: The next automatic export overwrites the CSV files in the export folder. These workouts will then be missing there too.")
         AlertDialog.Builder(this)
             .setTitle(L.t("Wirklich löschen?", "Really delete?"))
-            .setMessage(L.t("$n gespeicherte Trainings werden endgültig gelöscht. Tipp: vorher als CSV exportieren.",
-                "$n saved workouts will be deleted for good. Tip: export as CSV first."))
+            .setMessage(L.t("Das löscht endgültig: ", "This deletes for good: ") + workouts(n) +
+                (if (all) L.t(" und alle Einstellungen, Level, Pläne und Ziele", " and all settings, levels, plans and goals") else "") +
+                ".$warning\n\n" + backupSummary() + ".")
             .setPositiveButton(L.t("Endgültig löschen", "Delete for good")) { _, _ ->
                 SessionRepository.get(this).clear()
                 if (all) clearSettings(this)
                 toast(L.t("Daten gelöscht", "Data deleted"))
                 openHome()
             }
+            .setNeutralButton(L.t("Zuerst sichern", "Back up first")) { _, _ ->
+                resetAll = all
+                pickBackupTarget(REQ_BACKUP)
+            }
             .setNegativeButton(L.t("Abbrechen", "Cancel"), null)
             .show()
+    }
+
+    override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        super.onActivityResult(req, res, data)
+        val uri = data?.data
+        if (req == REQ_BACKUP && res == RESULT_OK && uri != null && saveBackup(uri)) reallyReset(resetAll)
     }
 
     private fun clearSettings(c: Context) {
@@ -179,6 +207,8 @@ class SettingsActivity : Activity() {
     }
 
     private companion object {
+        const val REQ_BACKUP = 7201
+        const val STATE_RESET_ALL = "resetAll"
         val LANGUAGES = listOf("", "de", "en")
         val THEMES = listOf(Settings.THEME_SYSTEM, Settings.THEME_DARK, Settings.THEME_LIGHT)
     }
