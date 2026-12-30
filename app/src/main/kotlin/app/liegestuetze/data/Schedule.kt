@@ -13,13 +13,11 @@ import kotlin.math.roundToInt
  * Bei "pro Woche/Monat" wird ein Ruhetag empfohlen, wenn gestern trainiert wurde und die restlichen
  * Tage der Periode trotzdem reichen (Muskeln brauchen ca. 48 h, ACSM-Empfehlung 2-3 Tage pro Woche).
  */
-class Schedule(@JvmField val mode: Int, mask: Int, count: Int) {
+class Schedule(val mode: Int, mask: Int, count: Int) {
     /** FIXED: Bit 0 = Montag ... Bit 6 = Sonntag. */
-    @JvmField
     val mask: Int = mask and 0x7F
 
     /** PER_WEEK / PER_MONTH: Anzahl Trainingstage. */
-    @JvmField
     val count: Int = max(1, count)
 
     fun dayOn(monIndex: Int): Boolean = mask and (1 shl monIndex) != 0
@@ -84,26 +82,21 @@ class Schedule(@JvmField val mode: Int, mask: Int, count: Int) {
         const val REST = 1
         const val DONE = 2
 
-        @JvmStatic
         fun free(): Schedule = Schedule(FREE, 0, 3)
 
         /** Standard für neue Pläne: Mo, Mi, Fr (wie das 100-Pushups-Programm). */
-        @JvmStatic
         fun standard(): Schedule = Schedule(FIXED, 1 or 4 or 16, 3)
 
         private fun monday(d: LocalDate): Int = d.dayOfWeek.value - 1
 
-        /** Tage mit einer Session (Training oder Max-Check). Veränderbar, die Startseite ergänzt geplante Tage. */
-        @JvmStatic
-        fun trainedDays(sessions: List<Session>): MutableSet<LocalDate> =
+        /** Tage mit einer Session (Training oder Max-Check). */
+        fun trainedDays(sessions: List<Session>): Set<LocalDate> =
             sessions.filter { it.type != Session.PRAXIS }.mapTo(mutableSetOf()) { it.day() }
 
-        @JvmStatic
         fun dayNames(): Array<String> =
             if (L.en()) arrayOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
             else arrayOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
-        @JvmStatic
         fun dayLabel(d: LocalDate, today: LocalDate): String {
             val name = dayNames()[monday(d)]
             return when (val diff = d.toEpochDay() - today.toEpochDay()) {

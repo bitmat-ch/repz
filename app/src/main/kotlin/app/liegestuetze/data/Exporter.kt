@@ -18,8 +18,6 @@ object Exporter {
     const val DETAIL_NAME = "liegestuetze-details.csv"
 
     /** Datei im Ordner anlegen oder überschreiben. */
-    @JvmStatic
-    @Throws(IOException::class)
     fun writeToTree(c: Context, tree: Uri, name: String, mime: String, bytes: ByteArray) {
         val cr = c.contentResolver
         val treeId = DocumentsContract.getTreeDocumentId(tree)
@@ -36,7 +34,6 @@ object Exporter {
         out.use { it.write(bytes) }
     }
 
-    @JvmStatic
     fun exists(c: Context, tree: Uri, name: String): Boolean = try {
         find(c.contentResolver, tree, DocumentsContract.getTreeDocumentId(tree), name) != null
     } catch (e: RuntimeException) {
@@ -55,7 +52,6 @@ object Exporter {
     }
 
     /** Wird nach jeder neuen Session aufgerufen. Fehler werden nur geloggt und als Status gemerkt. */
-    @JvmStatic
     fun autoExport(c: Context, s: Session?) {
         val st = Settings(c)
         val tree = st.exportTree() ?: return

@@ -136,7 +136,6 @@ class FitWriter private constructor() {
             0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400,
         )
 
-        @JvmStatic
         fun write(s: Session): ByteArray = FitWriter().build(s)
 
         private fun fitTime(epochMillis: Long) = epochMillis / 1000L - FIT_EPOCH_OFFSET
@@ -155,7 +154,6 @@ class FitWriter private constructor() {
             return crc
         }
 
-        @JvmStatic
         fun fileName(s: Session): String {
             val time = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date(s.startedAt))
             return "$time-${Exercise.fileKey(s.exercise)}-${s.type.lowercase(Locale.US)}.fit"

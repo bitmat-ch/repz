@@ -97,7 +97,6 @@ class SessionRepository private constructor(private val context: Context) {
 
         private var instance: SessionRepository? = null
 
-        @JvmStatic
         @Synchronized
         fun get(c: Context): SessionRepository = instance ?: SessionRepository(c.applicationContext).also { instance = it }
     }

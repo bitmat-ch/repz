@@ -14,7 +14,6 @@ object CsvExport {
     private const val BOM = "\uFEFF"
     private const val EOL = "\r\n"
 
-    @JvmStatic
     fun build(c: Context, sessions: List<Session>): String {
         val list = sessions.sortedBy { it.startedAt }
         val maxSets = maxOf(1, list.maxOfOrNull { it.sets.size } ?: 1)
@@ -48,7 +47,6 @@ object CsvExport {
      * Detail-Export: eine Zeile pro Wiederholung mit Zeitstempel und Dauer.
      * Sätze ohne Zeitstempel (manuelle Eingabe, ältere Daten) erscheinen als eine Zeile pro Satz.
      */
-    @JvmStatic
     fun buildDetail(c: Context, sessions: List<Session>): String {
         val store = PlanStore.get(c)
         val date = SimpleDateFormat("yyyy-MM-dd", Locale.GERMANY)

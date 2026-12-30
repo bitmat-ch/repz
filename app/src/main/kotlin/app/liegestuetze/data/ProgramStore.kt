@@ -98,11 +98,9 @@ class ProgramStore private constructor(c: Context) {
     companion object {
         private var instance: ProgramStore? = null
 
-        @JvmStatic
         @Synchronized
         fun get(c: Context): ProgramStore = instance ?: ProgramStore(c.applicationContext).also { instance = it }
 
-        @JvmStatic
         fun newId(): String = "T" + System.currentTimeMillis()
     }
 }

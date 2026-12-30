@@ -8,26 +8,25 @@ import kotlin.math.max
  * Ein Pegel (Trainingsplan): beliebig viele Sätze mit Zielwerten, eine Pause zwischen den Sätzen.
  * Eingebaute Pegel haben Niveau/Stufe/Schwierigkeit; eigene Pegel nicht (level = 0).
  */
-class Plan @JvmOverloads constructor(
-    @JvmField val id: String,
-    @JvmField val exercise: String,
-    @JvmField val name: String,
-    @JvmField val targets: IntArray,
-    @JvmField val restSeconds: Int,
+class Plan(
+    val id: String,
+    val exercise: String,
+    val name: String,
+    val targets: IntArray,
+    val restSeconds: Int,
     /** letzter Satz "mindestens", nach oben offen */
-    @JvmField val lastSetOpen: Boolean,
+    val lastSetOpen: Boolean,
     // nur eingebaut, sonst 0
-    @JvmField val level: Int,
-    @JvmField val step: Int,
-    @JvmField val difficulty: Int,
+    val level: Int,
+    val step: Int,
+    val difficulty: Int,
     /** Zielwerte geschätzt (nicht aus der alten App) */
-    @JvmField val estimated: Boolean,
+    val estimated: Boolean,
     /** eingebauter Pegel, vom Nutzer geändert */
-    @JvmField val modified: Boolean,
+    val modified: Boolean,
     tempo: IntArray? = null,
 ) {
     /** Tempo für den geführten Modus in Sekunden: {runter, unten halten, hoch, oben halten}. */
-    @JvmField
     val tempo: IntArray = tempo?.takeIf { it.size == 4 } ?: defaultTempo(exercise, level)
 
     fun builtin(): Boolean = level > 0
@@ -58,7 +57,6 @@ class Plan @JvmOverloads constructor(
     companion object {
         internal val DIFF_KEY = arrayOf("E", "N", "H")
 
-        @JvmStatic
         fun diffName(d: Int): String = when (d) {
             0 -> L.t("Basis", "Base")
             1 -> "Plus"
@@ -76,7 +74,6 @@ class Plan @JvmOverloads constructor(
          * Sit-ups: 1 s hoch, 2 s abrollen.
          * Eigene Pegel (level 0): 2-0-1-0.
          */
-        @JvmStatic
         fun defaultTempo(exercise: String, level: Int): IntArray = when {
             exercise == Exercise.PULLUP -> intArrayOf(2, 0, 1, 1)
             exercise == Exercise.SITUP -> intArrayOf(2, 0, 1, 0)
@@ -85,7 +82,6 @@ class Plan @JvmOverloads constructor(
             else -> intArrayOf(2, 0, 1, 0)
         }
 
-        @JvmStatic
         fun restText(secs: Int): String = when {
             secs < 60 -> "$secs s"
             secs % 60 == 0 -> "${secs / 60} min"

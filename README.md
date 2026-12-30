@@ -25,9 +25,9 @@ Auf der Kommandozeile muss `ANDROID_HOME` auf das Android SDK zeigen, fehlende S
     ./gradlew testDebugUnitTest          # Tests
     KS_PASS=... ./gradlew assembleRelease  # signiert -> app/build/outputs/apk/release/app-release.apk
 
-Unter Windows `gradlew.bat` statt `./gradlew`. Version und `versionCode` kommen aus `BuildInfo.java`.
+Unter Windows `gradlew.bat` statt `./gradlew`. Version und `versionCode` kommen aus `BuildInfo.kt`.
 Reine Framework-Views, außer der Kotlin-Standardbibliothek keine Bibliotheken in der App.
-Daten und Logik sind in Kotlin (`app/src/main/kotlin`), die Bildschirme noch in Java (`app/src/main/java`).
+Alles in Kotlin (`app/src/main/kotlin`): Daten und Logik in `data/`, Bausteine der Oberfläche in `Ui.kt`, ein Bildschirm pro `…Activity.kt`.
 
 Signiert mit keystore/release.jks (oder `KEYSTORE=<Pfad>`, Schlüssel-Alias `app`, nicht im Repo, Passwort per KS_PASS=... übergeben). Für Updates immer denselben Keystore verwenden,
 sonst lässt Android das Update nicht über die alte Version installieren.
@@ -35,7 +35,7 @@ sonst lässt Android das Update nicht über die alte Version installieren.
 ## Release
 Releases baut GitHub Actions (`.github/workflows/release.yml`), nicht der eigene Rechner:
 
-1. Version in `BuildInfo.java` setzen und die Änderungen in `CHANGELOG.md` unter `## [x.y.z]` eintragen (aus `[Unreleased]` verschieben).
+1. Version in `BuildInfo.kt` setzen und die Änderungen in `CHANGELOG.md` unter `## [x.y.z]` eintragen (aus `[Unreleased]` verschieben).
 2. Committen, dann Tag pushen: `git tag v1.0.0 && git push origin v1.0.0`
 3. Der Workflow prüft, dass Tag, `BuildInfo.VERSION` und Changelog zusammenpassen, baut und signiert die APK
    und legt ein GitHub-Release mit `repz-x.y.z.apk` und dem Changelog-Abschnitt als Text an.

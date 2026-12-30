@@ -100,11 +100,9 @@ class PlanStore private constructor(private val ctx: Context) {
 
         private var instance: PlanStore? = null
 
-        @JvmStatic
         @Synchronized
         fun get(c: Context): PlanStore = instance ?: PlanStore(c.applicationContext).also { instance = it }
 
-        @JvmStatic
         fun restForStep(step: Int): Int = when (step) {
             1 -> 60
             2 -> 90
@@ -118,10 +116,8 @@ class PlanStore private constructor(private val ctx: Context) {
             else -> "P:"
         }
 
-        @JvmStatic
         fun builtinId(ex: String, level: Int, step: Int, diff: Int): String = "${prefix(ex)}$level-$step-${Plan.DIFF_KEY[diff]}"
 
-        @JvmStatic
         fun newCustomId(): String = "C:" + System.currentTimeMillis()
 
         private fun builtins(ex: String): List<Plan> {

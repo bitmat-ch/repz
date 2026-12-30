@@ -9,7 +9,6 @@ package app.liegestuetze.data
 object Recommender {
     const val MAX_SHARE = 0.7
 
-    @JvmStatic
     fun recommend(plans: List<Plan>, max: Int): Plan? {
         val limit = max * MAX_SHARE
         val entry = plans.filter { it.builtin() && it.step == 1 }

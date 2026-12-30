@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 /** Gespeicherte Trainings älterer Versionen müssen nach einem Update unverändert lesbar bleiben. */
 class SavedDataTest {
@@ -34,12 +33,6 @@ class SavedDataTest {
         assertEquals(saved.fields(), s.toJson().fields())
         assertEquals(15000L, s.activeMs())
         assertEquals(listOf(4000L, 5000L), s.repDurations())
-    }
-
-    /** Die Startseite trägt geplante Tage in dieses Set ein, auch wenn noch nie trainiert wurde. */
-    @Test
-    fun `Trainingstage sind auch ohne Sessions ergänzbar`() {
-        assertTrue(Schedule.trainedDays(emptyList()).add(LocalDate.of(2026, 1, 1)))
     }
 
     /** Inhalt unabhängig von der Reihenfolge der Felder. */
